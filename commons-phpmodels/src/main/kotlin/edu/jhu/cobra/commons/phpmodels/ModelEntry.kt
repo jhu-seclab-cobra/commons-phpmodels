@@ -174,6 +174,10 @@ public data class ModelEntry(
             body.callbacks?.forEach { invocation ->
                 when (val supply = invocation.supply) {
                     is CallbackSupply.ArrayElements -> add(Port.Argument(supply.start))
+                    is CallbackSupply.ArrayEntries -> {
+                        add(Port.Argument(supply.position))
+                        supply.extra?.let { add(Port.Argument(it)) }
+                    }
                     is CallbackSupply.ArrayValue -> add(Port.Argument(supply.position))
                     is CallbackSupply.Unpacked -> add(Port.Argument(supply.position))
                     is CallbackSupply.JoinedInputs -> Unit

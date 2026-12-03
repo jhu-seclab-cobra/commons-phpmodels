@@ -47,6 +47,7 @@ public sealed interface CallbackSelector {
 /** The input values passed to a selected callable. */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind")
 @JsonSubTypes(
+    JsonSubTypes.Type(value = CallbackSupply.ArrayEntries::class, name = "array-entries"),
     JsonSubTypes.Type(value = CallbackSupply.ArrayElements::class, name = "array-elements"),
     JsonSubTypes.Type(value = CallbackSupply.JoinedInputs::class, name = "joined-inputs"),
     JsonSubTypes.Type(value = CallbackSupply.ArrayValue::class, name = "array-value"),
@@ -59,6 +60,17 @@ public sealed interface CallbackSupply {
     ) : CallbackSupply {
         init {
             require(start >= 0) { "Array input start must be non-negative: $start" }
+        }
+    }
+
+    /** The value and key of each entry at [position], followed by the argument at [extra] when selected. */
+    public data class ArrayEntries(
+        @JsonProperty(required = true) @JsonSetter(nulls = Nulls.FAIL) val position: Int,
+        val extra: Int? = null,
+    ) : CallbackSupply {
+        init {
+            require(position >= 0) { "Array input position must be non-negative: $position" }
+            require(extra == null || extra >= 0) { "Extra input position must be non-negative: $extra" }
         }
     }
 
