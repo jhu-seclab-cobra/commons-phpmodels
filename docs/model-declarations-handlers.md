@@ -1,8 +1,6 @@
 # PHP Models — Effective Handler Facts
 
-The handler facts of the class signature in a declaration entry
-([model-declarations.md](model-declarations.md)). Software structure:
-[design-declarations-handlers.md](design-declarations-handlers.md).
+The [class Signature](model-declarations.md) supplies the [handler types](design-declarations-handlers.md).
 
 ## Entities
 
@@ -49,11 +47,13 @@ A class Signature supplies [HandlerTable](glossary/glossary-handlers.md#handlert
   interfaces contribute none. An enum has its own language rule and takes
   no default of an ordinary user class.
 - An inherited user `__toString` decides a string conversion only when the
-  native or standard dispatcher of the class uses it. SimpleXML does; tidy
-  does not; COM falls back to it under a condition. A string method never
-  overrides a native boolean, numeric or comparison slot.
+  native or standard dispatcher of the class uses it. SimpleXML uses the method and tidy ignores it.
+  A string method never overrides a native boolean, numeric or comparison slot.
 
 ## Edge Cases
+
+For `new GMP(0)`, logical negation yields `true` both in an ordinary expression and in a deferred parameter initializer. Bitwise negation in a deferred initializer yields a GMP object whose string value is `"-1"`.
+A new `stdClass` object compares unequal to both an empty array and an open `php://memory` stream. With the object on the left, `<=>` gives `1` in both comparisons.
 
 ```php
 <?php

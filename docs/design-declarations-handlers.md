@@ -78,46 +78,4 @@ their meaning is owned by the handler model. It is never a success flag.
   dispatch, collections, duplicate table ids or inconsistent table facts.
   Construction and YAML violations use the existing load-boundary contract.
 
-## Edge Cases
-
-Deferred initializers and ordinary runtime syntax share the consumed protocol:
-
-```php
-<?php
-function delayedNot($value = !new GMP(0)): void {
-    var_dump($value);
-}
-function delayedBitwiseNot($value = ~new GMP(0)): void {
-    var_dump(get_debug_type($value), (string) $value);
-}
-var_dump(!new GMP(0));
-delayedNot();
-delayedBitwiseNot();
-```
-
-```text
-bool(true)
-bool(true)
-string(3) "GMP"
-string(2) "-1"
-```
-
-Standard mixed comparison can consume ARRAY and RESOURCE requests:
-
-```php
-<?php
-$object = new stdClass;
-$resource = fopen('php://memory', 'r+');
-var_dump($object == []);
-var_dump($object <=> []);
-var_dump($object == $resource);
-var_dump($object <=> $resource);
-fclose($resource);
-```
-
-```text
-bool(false)
-int(1)
-bool(false)
-int(1)
-```
+See the [handler model examples](model-declarations-handlers.md#edge-cases) for conversions, comparisons and deferred initializers.

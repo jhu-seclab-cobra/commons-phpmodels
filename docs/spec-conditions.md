@@ -11,9 +11,9 @@ Equality is equality of the corresponding commons-value Primitive Value, without
 1. For scalar-list matching, fail when the supplied list is shorter than the entire Condition.
 2. Enumerate constrained positions; ignore wildcard positions.
 3. For a scalar-list position, an unknown argument is undecidable; a known scalar holds exactly when equal to the expected scalar.
-4. For an alternatives position that is omitted, compare its scalar default with the expectation; fail when no scalar default exists.
-5. For supplied alternatives, return undecidable for an empty set or an unknown member; otherwise the position holds when all members hold, fails when all fail, and is undecidable when both outcomes occur.
-6. Reduce positions: any failure gives fails, otherwise any undecidable position gives undecidable, otherwise return holds.
+4. For an omitted constrained position, mark the position as holding if its scalar default equals the expectation and failing if the default is absent or differs.
+5. For a supplied set, mark the position undecidable if the set is empty or contains an unknown member. Otherwise mark it as holding if all members match, failing if none match and undecidable if only some match.
+6. Combine all constrained positions. Return failure if any position fails, undecidable if none fails and any is undecidable, and success if all hold.
 
 ## Invariants
 

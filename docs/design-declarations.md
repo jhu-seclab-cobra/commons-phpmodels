@@ -86,10 +86,13 @@ caller.
 **Entry-level constraints of a declared `CallableSignature`** (enforced in
 `ModelEntry`, [design-entries.md](design-entries.md)):
 
-- Arity: every argument position the entry names — the condition's
-  non-wildcard positions, both propagation sides, sink ports, explicit
-  source sites, checked ports — lies inside the parameter list. Exception: a variadic last parameter admits every
-  position. An entry without a signature is not arity-checked.
+- With a callable signature, every zero-based argument position must be below
+  `maxArguments`, the parameter count for a fixed list or `Int.MAX_VALUE`
+  for a variadic last parameter. This bound covers constrained condition
+  positions, argument ports in flows, sinks, source sites and checks, and
+  argument indexes in callback selectors, supplies and ports. A trailing
+  selector's positive distance may equal `maxArguments` but cannot exceed it.
+  Entries without a signature have no arity check.
 - Write direction: every written-into argument port — a propagation `to:`
   side, a source element's explicit site — names a by-reference parameter.
   A position beyond the parameter list is reachable only through a variadic

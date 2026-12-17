@@ -39,13 +39,12 @@ alternatives of the same key, so equality and hash cover the list.
 the scalar argument `i` must equal, or `null` for the wildcard `_`.
 
 **Decoding:** the YAML form is a sequence of scalars, `when: [_, 257]`.
-The creator receives the raw sequence and narrows each element by shape
-([impl.md](impl.md)): the bare text `_` becomes the wildcard; a boolean
-becomes `BoolVal`; an integral within `Long` becomes `IntVal`; any other
-number becomes `FloatVal`; a YAML null becomes `NullVal`; any other text
-becomes `StrVal`. A mapping or sequence element fails the decode. The
-text `_` is always the wildcard: a PHP argument whose value is the string
-`_` cannot be a condition.
+The creator reads the [scalar shapes](impl.md#design-specific) of the sequence.
+Text `_` denotes a wildcard even when quoted. Other text becomes `StrVal`,
+a boolean becomes `BoolVal` and YAML null becomes `NullVal`.
+An integer within `Long` becomes `IntVal`. An integer outside that range
+and a floating-point number both become `FloatVal`. A mapping or nested
+sequence fails decoding.
 
 **Validation (`init`):** `expected` is non-empty and holds at least one
 non-wildcard element; no element is an `Unsure`.
@@ -61,14 +60,12 @@ non-wildcard element; no element is an `Unsure`.
   so `IntVal(1)` and `FloatVal(1.0)` are unequal. A failing position
   decides the outcome even when another position is unknown.
 - `fun matchesAlternatives(actual: List<Set<IPrimitiveVal?>?>, defaults: List<IPrimitiveVal?> = emptyList()): Boolean?` —
-  the same outcome over a call whose arguments each hold a set of
-  alternatives, a `null` entry marking an omitted argument. A non-wildcard
-  position holds when every alternative holds, fails when all fail and is
-  undecidable otherwise. An omitted position, including one past the end of
-  `actual`, stands as the scalar `defaults` holds at that position (the
-  callable's declared default, [ParameterInfo](design-declarations.md#parameterinfo)
-  `defaultValue`) and fails when `defaults` holds none. A failing position
-  decides over an undecidable one. The [matching specification](spec-conditions.md) owns the reduction and its complexity.
+  applies the [position outcomes](model-conditions.md#state-model) only to constrained positions.
+  A null set or a position beyond `actual` uses the [declared default](design-declarations.md#parameterinfo)
+  in `defaults` and fails without one. Only a nonempty set of known alternatives
+  can give a unanimous match or mismatch. Empty sets, mixed results and
+  unknown members leave that position undecidable. The [matching specification](spec-conditions.md)
+  defines how the outcomes combine.
 - `val positions: List<Int>` — the non-wildcard positions, for the
   entry-level arity check ([design-entries.md](design-entries.md)).
 

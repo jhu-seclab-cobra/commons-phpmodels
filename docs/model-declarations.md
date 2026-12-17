@@ -76,11 +76,9 @@ and unextracted behavior never assert rejection.
 | constant | `PHP_EOL` | name | sensitive; root keywords fold |
 | predefined variable | `$_GET` | name | sensitive |
 
-The root keyword constants `TRUE`, `FALSE`, and `NULL` are the one exception
-in the constant kind: PHP matches them ASCII-case-insensitively (php-src
-`zend_get_special_const`), so every case variant of one keyword, with or
-without a leading `\`, is one subject. Every other global constant, and every
-class constant even when named `true`, keeps its exact spelling.
+The root constants `TRUE`, `FALSE` and `NULL` each identify one subject across
+ASCII case variants, with or without a leading `\`. Every other global
+constant and every class constant keeps its exact case.
 
 The member spelling is PHP's own static-reference grammar: exactly one `::`,
 both sides non-empty; a property name carries the `$` prefix after `::`; a
@@ -109,7 +107,7 @@ alternatives of the declared type itself.
 | From | To | Relation | Cardinality | Meaning |
 |------|----|----------|-------------|---------|
 | Model with a Signature | PHP declaration | describes | 1:1 | One entry per declaration; a member references its class by identity, and a class entry never holds its member entries |
-| Signature | assertion sections | completes | 1:0..1 | A declared return type supplies the Return Classification when propagation is asserted |
+| Signature | assertion sections | completes | 1:0..1 | The [Value unit rules](#invariants) determine when the declared return type supplies the Return Classification |
 | Generated Layer | Configuration Source | is lowest | 1:1 | Every hand-written layer overrides it per (subject, condition, unit) |
 
 ## Invariants

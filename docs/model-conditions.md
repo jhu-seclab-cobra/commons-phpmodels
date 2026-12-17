@@ -21,8 +21,8 @@ A constrained position has one of three outcomes.
 
 | Outcome | Condition |
 |---------|-----------|
-| holds | Every supplied alternative is the expected scalar, or the position is omitted and its declared scalar default equals that scalar |
-| fails | Every supplied alternative is a known unequal scalar, or an omitted position has no scalar default or a different default |
+| holds | A nonempty set contains only the expected scalar, or an omitted position has that scalar as its default |
+| fails | A nonempty set contains only known unequal scalars, or an omitted position has no scalar default or a different default |
 | undecidable | Supplied alternatives are mixed, empty, or contain an unknown value |
 
 Any failing constrained position makes the whole Condition fail; otherwise an undecidable position makes it undecidable; otherwise it holds.
@@ -65,4 +65,4 @@ int(16)
 ```
 
 A Condition requiring the second argument to be false holds for the omitted default of either call with that declaration; an unknown supplied second argument remains undecidable.
-Software mapping: [ArgPattern](design-conditions.md).
+See the [Condition design](design-conditions.md) for the matching interface.

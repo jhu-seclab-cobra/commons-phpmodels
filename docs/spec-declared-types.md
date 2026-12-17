@@ -31,8 +31,7 @@ Every split and validation scans finite substrings; no step recursively expands 
 
 ## Complexity
 
-For n input characters, the fixed grammar requires O(n) scanning and O(n) output/storage, excluding library regex-engine overhead and hash collisions.
-The class-name recognizer has no recursive domain expansion; its implementation is the regex in DeclaredType.kt.
+For n input characters, parsing takes O(n) time and O(n) space including the output, assuming linear time and at most linear space for [class-name recognition](design-declarations.md#declaredtype) and expected constant hash table probes per lookup. The time bound includes scanning and hashing the names.
 
 ## Examples
 

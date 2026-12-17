@@ -60,8 +60,7 @@ case-sensitive match, never a substring match.
 consumed argument or invocation selector under one Vulnerability type;
 `SanitizerDecl(vulnTypes: Set<VulnTypeId> = emptySet(), check:
 ArgumentCheck? = null)` — the neutralized Vulnerability type set of the
-call result, or, with a check, of the argument the call accepts (agent
-decision CK-1, [model.md](model.md)).
+call result or, with a check, of the [accepted argument](model.md#invariants).
 
 **Validation (`init`):** without a check, `vulnTypes` non-empty; with a
 check, `vulnTypes`, `check.within`, or `check.types` declared.
@@ -77,8 +76,7 @@ argument(0), accepts: true, within: "[0-9]"}`.
 
 **Validation (creator, `init`):** `accepts` present and a scalar, read
 as a condition scalar is ([impl.md](impl.md)); `types` is not `void`.
-That `argument` lies inside the signature is entry-level validation
-([design-entries.md](design-entries.md)).
+The [entry arity check](design-declarations.md#signatureinfo-sealed) covers `argument`.
 
 ### CharacterBound
 
@@ -165,5 +163,14 @@ interpretable body: `STR`, `NUM`, `BOOL`, `ANY`.
 **Methods:** `fun join(other: ReturnKind): ReturnKind` — itself when equal,
 `ANY` otherwise. Mapping into a consumer's value lattice is the consumer's
 extension; this library owns no lattice type.
+
+## Exception / Error Types
+
+- `KeyPattern` and `CharacterClass` raise `PatternSyntaxException` for an invalid regular expression. A valid expression matching no byte raises `IllegalArgumentException` in `CharacterClass`.
+- `CharacterClass.contains` raises `IllegalArgumentException` for a byte outside 0..255.
+- `ModelBody` raises `IllegalArgumentException` for a violation of its [section constraints](#modelbody) or a null callback element.
+- `ValueUnit` raises `IllegalArgumentException` for an empty set of return classifications or a nonempty effects list.
+- `SourceDecl`, `SanitizerDecl`, `ArgumentCheck` and `CharacterBound` raise `IllegalArgumentException` for violations of their validation rules. An `ArgumentCheck` also rejects `Unsure` as its accepting value.
+- Callback selectors and supplies raise `IllegalArgumentException` for negative indexes or starts and for nonpositive distances or counts. The same exception applies to [invalid flows](design-subjects.md#propagation).
 
 Domain semantics: [model.md](model.md).
