@@ -7,11 +7,8 @@
 ```kotlin
 import edu.jhu.cobra.commons.phpmodels.DocumentSetLoader
 import edu.jhu.cobra.commons.phpmodels.ResourceOpener
-val yaml = "- subject: {function: example}
-  returns: str
-"
-val files = mapOf("index.txt" to "models.yaml
-", "models.yaml" to yaml)
+val yaml = "- subject: {function: example}\n  returns: str\n"
+val files = mapOf("index.txt" to "models.yaml\n", "models.yaml" to yaml)
 val set = DocumentSetLoader.load(ResourceOpener { files[it]?.byteInputStream() })
 set.entries.single().body.returns
 ```
@@ -25,10 +22,12 @@ set.entries.single().body.returns
 - `provenance.yaml` decodes `producer:` and `verification:` inside the set load. Raises `IllegalArgumentException` on a stray key, a missing field, a blank producer, or a kind other than `generated`/`manual`.
 - **`SetProvenance(producer: String, verification: Verification)`** — One set's declared provenance; `producer` non-blank.
 - **`Verification`** — `GENERATED`, `MANUAL`.
-- **`Precedence(order: List<Verification>)`** — `Comparator<Verification>`, highest first; `rank(kind: Verification): Int` is the position, `0` highest; `DEFAULT` is manual above generated. Raises `IllegalArgumentException` when a kind is missing or repeated.
+- **`Precedence(order: List<Verification>)`** — Orders all kinds from highest to lowest. `DEFAULT` ranks manual above generated. A missing or repeated kind raises `IllegalArgumentException`.
+- **`Precedence.rank(kind: Verification): Int`** — Returns the zero-based position, with 0 highest.
 - **`Document(path: String, entries: List<ModelEntry>)`** — One listed document.
 - **`VocabularyMappingLoader.load(input: InputStream): VocabularyMapping`** — Decodes two maps, `vulnTypes:` and `sourceKinds:`, source name to target name or the literal `ignore` (`VocabularyMappingLoader.IGNORE`).
-- **`VocabularyMapping.vulnType(source: VulnTypeId): VulnTypeId?`**, **`sourceKind(source: SourceKindId): SourceKindId?`** — Target name, or null when discarded. Raises `VocabularyException` when unlisted.
+- **`VocabularyMapping.vulnType(source: VulnTypeId): VulnTypeId?`** — Returns the target Vulnerability type or null for discard. An unlisted name raises `VocabularyException`.
+- **`VocabularyMapping.sourceKind(source: SourceKindId): SourceKindId?`** — Returns the target Source kind or null for discard. An unlisted name raises `VocabularyException`.
 - **`VocabularyMapping.apply(entry: ModelEntry): ModelEntry?`** — Translates sources, sinks, and sanitizers; null when an entry without a signature loses its last section.
 - **`VocabularyMapping.apply(rows: List<PolicyRow>): List<PolicyRow>`** — Translates rows; a discarded Source kind or emptied row drops.
 - **`DocumentSetException(path: String, detail: String, cause: Throwable? = null)`** — Extends `IllegalArgumentException`; `path` names the manifest or document; `cause` carries a malformed document's decode failure.
@@ -41,7 +40,7 @@ set.entries.single().body.returns
 
 ## Gotchas
 
-- Without a mapping, `vocabulary.yaml` merges into `context`: a redeclaration is admitted only when its description is identical.
+- Without a mapping, [`Vocabulary.merge`](vocabulary.md#api) requires identical descriptions for repeated names and equal Tokenizer languages for repeated Vulnerability type entries, including absence on both sides.
 - With a mapping, `vocabulary.yaml` is ignored, the mapping must list every name the set uses, and the returned `vocabulary` is empty — a mapped set contributes no names.
 - Translation never touches subjects, ports, conditions, signatures, Value unit instances, or the Set Provenance.
 - `SetProvenance` is where a set's statements come from; `SourceKindId` is the Source kind of a tainted value. Neither substitutes for the other.

@@ -51,7 +51,11 @@ result
 ## API
 
 - **`ModelEntry(subject: ModelSubject, condition: ArgPattern?, signature: SignatureInfo?, body: ModelBody)`** — One entry: a named subject with its assertions. Several entries for one subject are alternatives; `(subject, condition)` is unique within one document.
-- **`ArgPattern(expected: List<IPrimitiveVal?>)`** — The `when:` condition: one expected commons-value scalar per argument position, `null` for the wildcard `_`. `matches(actual: List<IPrimitiveVal?>): Boolean?` — `false` when the pattern is longer than the call or a known argument differs; `true` when every listed position holds an equal known argument; `null` when an unknown (`null` or `Unsure`) argument decides. `matchesAlternatives(actual: List<Set<IPrimitiveVal?>?>, defaults: List<IPrimitiveVal?> = emptyList()): Boolean?` — the same outcome over a call whose arguments each hold a set of alternatives, a `null` entry or a position past the end marking an omitted argument, which reads as the scalar `defaults` gives at that position: `false` when a listed position is omitted and has no default, or every alternative of a listed position differs; `true` when every alternative of every listed position equals its scalar; `null` otherwise. The positions stay independent, so no combination of alternatives across positions is formed. `positions: List<Int>` lists the non-wildcard indexes.
+- **`ArgPattern(expected: List<IPrimitiveVal?>)`** — Each scalar constrains one position. A null element represents the wildcard `_`.
+- **`ArgPattern.positions: List<Int>`** — Lists the constrained indexes.
+- **`ArgPattern.matches(actual: List<IPrimitiveVal?>): Boolean?`** — Returns false if the list is shorter than the entire pattern, including wildcards, or a known constrained argument differs. Otherwise an unknown constrained argument (null or `Unsure`) gives null and all known matches give true.
+- **`ArgPattern.matchesAlternatives(actual: List<Set<IPrimitiveVal?>?>, defaults: List<IPrimitiveVal?> = emptyList()): Boolean?`** — Ignores wildcards, even beyond the list. A missing or null set at a constrained position uses its scalar default and fails without one. A nonempty set of known alternatives holds if all match and fails if none match. Empty, mixed or unknown alternatives give an undecidable position. Any failure gives false, all matches give true, and every other result is null.
+- **`CallbackInvocation(callable: CallbackSelector, supply: CallbackSupply)`** — Declares an invoked operand and its input supply. Selectors use `argument`, `trailing` or `elements`; supplies use `array-elements`, `array-entries`, `joined-inputs`, `array-value` or `unpacked`. Positions and starts are non-negative; trailing distances and joined parameter counts are positive.
 - **`ModelBody`** — Nine optional sections: `returns: ReturnKind?`, `propagation: List<Propagation>?`, `characters: CharacterBound?`, `sources: List<SourceDecl>?`, `sinks: List<SinkDecl>?`, `sanitizers: List<SanitizerDecl>?`, `callbacks: List<CallbackInvocation>?`, `throws: Set<ClassSubject>?` (the exception classes the implementation may throw; the empty set states it throws none), `effects: List<Nothing>?` (null: no assertion; the empty list: the effects assertion `effects: []`). `isEmpty: Boolean`; `declaresOnlySources: Boolean`; `namesReceiverPort: Boolean`; `declaresExplicitSourceSite: Boolean`; `valueUnit(): ValueUnit?` returns null when `returns` is undeclared.
 - **`ValueUnit(returns: Set<ReturnKind>, propagation: List<Propagation>, characters: CharacterBound?, callbacks: List<CallbackInvocation>, effects: List<Nothing>?)`** — The whole Value unit; `returns` is non-empty, and the constructor taking one `ReturnKind` builds the unit of a single declared kind. `join(other: ValueUnit): ValueUnit` unions the kinds, flows and callback declarations, keeps `characters` only when both are equal and keeps `effects` only when both state it. Absent propagation section decodes to the empty list (no flow, not unknown flow); absent characters section stays null (no bound); absent effects section stays null (no assertion).
 - **`CharacterBound(of: Set<Port.Argument>?, within: CharacterClass?)`** — The bytes a call result may hold: only bytes of the `of` ports' values, only bytes of the `within` class; at least one field declared, a declared `of` non-empty.
@@ -73,7 +77,7 @@ result
 
 ## Configuration
 
-- `when:` is a YAML sequence of scalars, one per argument position: `when: [_, true]`. `_` is the wildcard; a boolean becomes `BoolVal`, an integer within `Long` becomes `IntVal`, any other number becomes `FloatVal`, `null`/`~` becomes `NullVal`, any other text becomes `StrVal`. Quote a scalar to force the string shape.
+- `when:` is a YAML sequence of scalars, one per argument position: `when: [_, true]`. `_` is the wildcard; a boolean becomes `BoolVal`, an integer within `Long` becomes `IntVal`, an integer outside `Long` and a floating-point number both become `FloatVal`, `null`/`~` becomes `NullVal`, any other text becomes `StrVal`. Quoting text preserves its string form except that `"_"` still denotes a wildcard.
 - A pattern must be non-empty and name at least one non-wildcard position; a mapping or sequence element fails the decode.
 - `throws:` is a YAML sequence of bare class names, without the `class:` key: `throws: [ValueError, \JsonException]`. Each folds as a class subject (leading `\` stripped, lowercased); a member spelling fails. `throws: []` and `effects: []` are complete statements, unlike any other empty section.
 - `effects: []` is the only admitted effects value: it asserts that after parameter reception the native operation terminates normally apart from separately declared raises, depends only on the declared inputs and has no observable interaction besides its declared port flows, immediate invocations and separately modeled raises. `effects: null`, a nonempty sequence, a scalar or a mapping fails the decode.
@@ -82,9 +86,8 @@ result
 ## Gotchas
 
 - An entry asserting nothing — no signature, empty body — is rejected at load.
-- `propagation` without `returns` is rejected; the Value unit is asserted whole. With a callable `signature`, `returns` is derived from the declared return type instead.
-- `characters` without `returns` is rejected, like `propagation`; beside a callable `signature:` it needs a `propagation` section for `returns` to be derived. Each `of:` port must be the `from:` of a declared flow into `return`.
-- Explicit `returns:` beside a callable `signature:` is rejected — one fact, one source.
+- `propagation`, `callbacks` and `characters` require `returns` after [signature completion](../model-declarations.md#invariants). Without a signature, supply `returns` explicitly.
+- A callable `signature` forbids explicit `returns` and supplies it from `returnType` when either `propagation` or `callbacks` is present. With callbacks alone, `characters.within` is valid. Each `characters.of` port needs a declared flow from that port into `return`.
 - `effects:` requires a `function` or `method` subject, explicit `returns:` and no `signature:`; any other entry carrying it is rejected.
 - A callable `signature:` fixes the arity: an argument port (condition position, propagation side, sink, source `at:` site) outside the declared parameter list is rejected, unless the last parameter is variadic. An entry without a signature is not arity-checked.
 - With a callable `signature:`, a written-into argument port — a propagation `to:` side or a source `at:` site — must name a `byRef: true` parameter; a variadic-tail position resolves to the variadic parameter's flag.
@@ -92,11 +95,9 @@ result
 - A `when:` condition on a non-callable subject is rejected.
 - The receiver port `this` anywhere in the body requires a `method` subject.
 - A source `at:` site requires a callable subject.
-- Section admissibility follows subject kind: `returns`/`propagation`/`characters`/`callbacks`/`effects`, `throws`, and `when:` belong to `function` and `method` entries; `class` entries declare nothing besides their signature; other non-callable kinds declare sources only.
+- [Subject kind](../design-entries.md#modelentry) determines which sections are valid. An operation accepts only unconditional callee sinks.
 - Two entries of one document sharing subject and condition are rejected; an unconditional entry beside conditional ones is the subject's default. Which alternative applies to a call is the consumer's decision over `matches`.
 - Equality in `matches` is commons-value equality: `IntVal(1)` and `FloatVal(1.0)` are unequal, as are `BoolVal(true)` and `StrVal("true")`.
-
-- **`CallbackInvocation(callable: CallbackSelector, supply: CallbackSupply)`** — Declares an invoked operand and its input supply. Selectors use `argument`, `trailing` or `elements`; supplies use `array-elements`, `array-entries`, `joined-inputs`, `array-value` or `unpacked`. Positions and starts are non-negative; trailing distances and joined parameter counts are positive.
 # commons-phpmodels llms — documentation navigation
 
 | File | Content |
@@ -116,11 +117,8 @@ result
 ```kotlin
 import edu.jhu.cobra.commons.phpmodels.DocumentSetLoader
 import edu.jhu.cobra.commons.phpmodels.ResourceOpener
-val yaml = "- subject: {function: example}
-  returns: str
-"
-val files = mapOf("index.txt" to "models.yaml
-", "models.yaml" to yaml)
+val yaml = "- subject: {function: example}\n  returns: str\n"
+val files = mapOf("index.txt" to "models.yaml\n", "models.yaml" to yaml)
 val set = DocumentSetLoader.load(ResourceOpener { files[it]?.byteInputStream() })
 set.entries.single().body.returns
 ```
@@ -153,11 +151,8 @@ set.entries.single().body.returns
 ```kotlin
 import edu.jhu.cobra.commons.phpmodels.DocumentSetLoader
 import edu.jhu.cobra.commons.phpmodels.ResourceOpener
-val yaml = "- subject: {function: example}
-  returns: str
-"
-val files = mapOf("index.txt" to "models.yaml
-", "models.yaml" to yaml)
+val yaml = "- subject: {function: example}\n  returns: str\n"
+val files = mapOf("index.txt" to "models.yaml\n", "models.yaml" to yaml)
 val set = DocumentSetLoader.load(ResourceOpener { files[it]?.byteInputStream() })
 set.entries.single().body.returns
 ```
@@ -171,10 +166,12 @@ set.entries.single().body.returns
 - `provenance.yaml` decodes `producer:` and `verification:` inside the set load. Raises `IllegalArgumentException` on a stray key, a missing field, a blank producer, or a kind other than `generated`/`manual`.
 - **`SetProvenance(producer: String, verification: Verification)`** — One set's declared provenance; `producer` non-blank.
 - **`Verification`** — `GENERATED`, `MANUAL`.
-- **`Precedence(order: List<Verification>)`** — `Comparator<Verification>`, highest first; `rank(kind: Verification): Int` is the position, `0` highest; `DEFAULT` is manual above generated. Raises `IllegalArgumentException` when a kind is missing or repeated.
+- **`Precedence(order: List<Verification>)`** — Orders all kinds from highest to lowest. `DEFAULT` ranks manual above generated. A missing or repeated kind raises `IllegalArgumentException`.
+- **`Precedence.rank(kind: Verification): Int`** — Returns the zero-based position, with 0 highest.
 - **`Document(path: String, entries: List<ModelEntry>)`** — One listed document.
 - **`VocabularyMappingLoader.load(input: InputStream): VocabularyMapping`** — Decodes two maps, `vulnTypes:` and `sourceKinds:`, source name to target name or the literal `ignore` (`VocabularyMappingLoader.IGNORE`).
-- **`VocabularyMapping.vulnType(source: VulnTypeId): VulnTypeId?`**, **`sourceKind(source: SourceKindId): SourceKindId?`** — Target name, or null when discarded. Raises `VocabularyException` when unlisted.
+- **`VocabularyMapping.vulnType(source: VulnTypeId): VulnTypeId?`** — Returns the target Vulnerability type or null for discard. An unlisted name raises `VocabularyException`.
+- **`VocabularyMapping.sourceKind(source: SourceKindId): SourceKindId?`** — Returns the target Source kind or null for discard. An unlisted name raises `VocabularyException`.
 - **`VocabularyMapping.apply(entry: ModelEntry): ModelEntry?`** — Translates sources, sinks, and sanitizers; null when an entry without a signature loses its last section.
 - **`VocabularyMapping.apply(rows: List<PolicyRow>): List<PolicyRow>`** — Translates rows; a discarded Source kind or emptied row drops.
 - **`DocumentSetException(path: String, detail: String, cause: Throwable? = null)`** — Extends `IllegalArgumentException`; `path` names the manifest or document; `cause` carries a malformed document's decode failure.
@@ -187,7 +184,7 @@ set.entries.single().body.returns
 
 ## Gotchas
 
-- Without a mapping, `vocabulary.yaml` merges into `context`: a redeclaration is admitted only when its description is identical.
+- Without a mapping, [`Vocabulary.merge`](vocabulary.md#api) requires identical descriptions for repeated names and equal Tokenizer languages for repeated Vulnerability type entries, including absence on both sides.
 - With a mapping, `vocabulary.yaml` is ignored, the mapping must list every name the set uses, and the returned `vocabulary` is empty — a mapped set contributes no names.
 - Translation never touches subjects, ports, conditions, signatures, Value unit instances, or the Set Provenance.
 - `SetProvenance` is where a set's statements come from; `SourceKindId` is the Source kind of a tainted value. Neither substitutes for the other.
@@ -208,18 +205,28 @@ name
 
 ## API
 
-- **`ModelSubject`** — Sealed; equality over the folded identity, usable as a lookup key. One subtype per kind; each companion carries `parse(raw: String)` taking the PHP-native spelling.
+- **`ModelSubject`** — Sealed. Equality uses the identity fields and case rules below. Each `parse` creator raises `IllegalArgumentException` for an invalid spelling.
 
 | Subtype | YAML key | Spelling | Case |
 |---------|----------|----------|------|
-| `FunctionSubject(name)` | `function:` | `strlen` | folded |
-| `ClassSubject(name)` | `class:` | `mysqli` | folded |
-| `MethodSubject(owner, name)` | `method:` | `mysqli::query` | both folded |
-| `ClassConstantSubject(owner, name)` | `class_constant:` | `Exception::SEVERITY_ERROR` | owner folded, name sensitive |
-| `PropertySubject(owner, name)` | `property:` | `mysqli::$insert_id` | owner folded, name sensitive |
-| `ConstantSubject(name)` | `constant:` | `PHP_EOL` | sensitive except root TRUE/FALSE/NULL |
-| `VariableSubject(name)` | `variable:` | `$_GET` | sensitive |
+| `FunctionSubject(name: String)` | `function:` | `strlen` | folded |
+| `ClassSubject(name: String)` | `class:` | `mysqli` | folded |
+| `MethodSubject(owner: String, name: String)` | `method:` | `mysqli::query` | both folded |
+| `ClassConstantSubject(owner: String, name: String)` | `class_constant:` | `Exception::SEVERITY_ERROR` | owner folded, name sensitive |
+| `PropertySubject(owner: String, name: String)` | `property:` | `mysqli::$insert_id` | owner folded, name sensitive |
+| `ConstantSubject(name: String)` | `constant:` | `PHP_EOL` | sensitive except root TRUE/FALSE/NULL |
+| `VariableSubject(name: String)` | `variable:` | `$_GET` | sensitive |
 | `OperationSubject.DYNAMIC_INVOCATION` | `operation:` | `dynamic_invocation` | exact library spelling |
+
+- **`FunctionSubject.parse(raw: String): FunctionSubject`** — Reads the function name shown above.
+- **`ClassSubject.parse(raw: String): ClassSubject`** — Reads the class name shown above.
+- **`MethodSubject.parse(raw: String): MethodSubject`** — Reads the method spelling shown above.
+- **`ClassConstantSubject.parse(raw: String): ClassConstantSubject`** — Reads the class constant spelling shown above.
+- **`PropertySubject.parse(raw: String): PropertySubject`** — Reads the property spelling shown above.
+- **`ConstantSubject.parse(raw: String): ConstantSubject`** — Reads the constant name shown above.
+- **`VariableSubject.parse(raw: String): VariableSubject`** — Reads the variable spelling shown above.
+- **`OperationSubject.parse(raw: String): OperationSubject`** — Reads the exact operation name shown above.
+- **`ConstantSubject.isRootKeyword(raw: String): Boolean`** — Tests for a root keyword with an optional leading `\`.
 
 - **`SignatureInfo`** — Sealed; the subtype is selected from the entry's subject kind, never from a discriminator key.
 - **`SignatureInfo.CallableSignature(params: List<ParameterInfo>, returnType: DeclaredType, framelessArities: Set<Int> = emptySet(), specialArities: Set<Int> = emptySet(), ropeFormat: String? = null)`** — function, method; `framelessArities` are the argument counts (at most 3) at which php-src selects a frameless function, `specialArities` the counts (2 or more) at which it always compiles a call bound when compiled to one opcode, `ropeFormat` the parameter php-src compiles into a rope; counts lie within the required..declared parameter count (any above it with a variadic tail), and a method declares none of the three.
@@ -227,7 +234,10 @@ name
 - **`SignatureInfo.TypedSignature(type: DeclaredType, value: String?)`** — constant, class constant; `value` is the spelled literal, null when the source states none.
 - **`SignatureInfo.PropertySignature(type: DeclaredType, visibility: Visibility, static: Boolean)`** — property.
 - **`ParameterInfo(name: String, type: DeclaredType, optional: Boolean, byRef: Boolean, variadic: Boolean, namedExtras: NamedExtras? = null, default: String? = null)`** — one declared parameter; position is list order. `default` spells the scalar literal the stub declares (`true`, `false`, `null`, a decimal number, a quoted string without an escape) and needs `optional` and not `variadic`; `defaultValue: IPrimitiveVal?` is the scalar it spells, null when absent.
-- **`DeclaredType(raw: String)`** — Value class over a PHP type declaration as spelled, without whitespace: a single type, `?T`, a union, an intersection of class names, or a union of single types and parenthesized intersections; `alternatives: List<Set<String>>` is its union read (one set per alternative, names lowercased, a class name without its leading slash; `?T` reads as `[{t}, {null}]`); `toReturnKind(): ReturnKind` classifies each alternative (string → STR; int, float → NUM; bool, true, false → BOOL; else ANY) and joins them (`int|float` → NUM, `int|false` → ANY); `isVoid: Boolean` is true for the `void` keyword.
+- **`DeclaredType(raw: String)`** — Accepts a single type, `?T`, a union, a class intersection or a union with parenthesized intersections. Invalid spellings raise `IllegalArgumentException`.
+- **`DeclaredType.alternatives: List<Set<String>>`** — Each union alternative contains normalized names without leading namespace separators. `?T` gives `[{t}, {null}]`.
+- **`DeclaredType.toReturnKind(): ReturnKind`** — Joins the [classifications](../model-declarations.md#return-classification) of all alternatives. `int|float` gives `NUM` and `int|false` gives `ANY`.
+- **`DeclaredType.isVoid: Boolean`** — Tests for the keyword `void`.
 - **`Classifier`** — Enum `CLASS`, `INTERFACE`, `TRAIT`, `ENUM`.
 - **`Visibility`** — Enum `PUBLIC`, `PROTECTED`, `PRIVATE`.
 
@@ -242,7 +252,7 @@ name
 - `PropertySubject` and `VariableSubject` store names without the `$`; `VariableSubject("_GET")` matches the spelling `$_GET` and not `$_get`.
 - A signature subtype that does not match the entry's subject kind is rejected at load.
 - `variable` entries never carry a signature — superglobals are hand-declared.
-- The Return Classification is derived from `returnType` only when the entry declares propagation; a signature-only entry asserts existence, not purity.
+- A callable signature alone asserts existence. See [signature completion](entries.md#gotchas) for how propagation or callbacks supply `returns` and when a character bound requires a flow.
 # Vocabulary and Policy
 
 > The two closed declared sets — Vulnerability type entries and Source kind entries — and the Source kind → Vulnerability type entries taint policy.
@@ -269,9 +279,13 @@ vocabulary.requireSourceKind("remote")
 - **`Vocabulary.merge(other: Vocabulary): Vocabulary`** — Union in declaration order; an identical redeclaration is one declaration. Raises `VocabularyException` when a name is declared in both with different descriptions or Tokenizer languages.
 - **`Vocabulary.verify(entry: ModelEntry): Unit`** — Checks every Vulnerability type and Source kind the entry's sources, sinks, and sanitizers name is declared. Raises `VocabularyException` otherwise.
 - **`Vocabulary.EMPTY`** — The vocabulary declaring nothing; the starting accumulator of a load.
-- **`VulnTypeId(raw: String)`**, **`SourceKindId(raw: String)`** — Lowercased reference tokens (value classes; companion `invoke`, constructor private, `id` is the lowercased name). Use past the load boundary instead of raw strings.
-- **`VulnTypeDecl(id: VulnTypeId, description: String, tokenizer: TokenizerLanguage? = null)`**, **`SourceKindDecl(id: SourceKindId, description: String)`** — One declared vocabulary entry.
-- **`TokenizerLanguage`** — `start: TokenizerState`, `targets: Set<TokenizerState>`, `states: Set<TokenizerState>`; `step(state, byte: Int): TokenizerState` reads one byte in 0..255, `run(state, text: String): TokenizerState` reads one Latin-1 character per byte. Raises `IllegalArgumentException` for a byte, character or state outside the language. Equality compares declarations.
+- **`VulnTypeId(raw: String)`** — Creates a lowercase Vulnerability type identifier.
+- **`SourceKindId(raw: String)`** — Creates a lowercase Source kind identifier.
+- **`VulnTypeDecl(id: VulnTypeId, description: String, tokenizer: TokenizerLanguage? = null)`** — Declares a Vulnerability type with an optional Tokenizer language.
+- **`SourceKindDecl(id: SourceKindId, description: String)`** — Declares a Source kind.
+- **`TokenizerLanguage`** — Exposes `start: TokenizerState`, `targets: Set<TokenizerState>` and `states: Set<TokenizerState>`. Equality compares declarations.
+- **`TokenizerLanguage.step(state: TokenizerState, byte: Int): TokenizerState`** — Reads one byte. A byte outside 0..255 or a state outside `states` raises `IllegalArgumentException`.
+- **`TokenizerLanguage.run(state: TokenizerState, text: String): TokenizerState`** — Reads one byte per Latin-1 character. A character above U+00FF or a state outside `states` raises `IllegalArgumentException`.
 - **`TokenizerState`** — A state obtained from a language, with `name: String`; consumers cannot construct it.
 - **`PolicyRow(sourceKind: SourceKindId, enables: Set<VulnTypeId>)`** — One policy statement.
 - **`TaintPolicy(rows: List<PolicyRow>)`** — The folded Source kind → Vulnerability type entries matrix; rows sharing a Source kind accumulate by union.

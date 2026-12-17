@@ -24,9 +24,13 @@ vocabulary.requireSourceKind("remote")
 - **`Vocabulary.merge(other: Vocabulary): Vocabulary`** — Union in declaration order; an identical redeclaration is one declaration. Raises `VocabularyException` when a name is declared in both with different descriptions or Tokenizer languages.
 - **`Vocabulary.verify(entry: ModelEntry): Unit`** — Checks every Vulnerability type and Source kind the entry's sources, sinks, and sanitizers name is declared. Raises `VocabularyException` otherwise.
 - **`Vocabulary.EMPTY`** — The vocabulary declaring nothing; the starting accumulator of a load.
-- **`VulnTypeId(raw: String)`**, **`SourceKindId(raw: String)`** — Lowercased reference tokens (value classes; companion `invoke`, constructor private, `id` is the lowercased name). Use past the load boundary instead of raw strings.
-- **`VulnTypeDecl(id: VulnTypeId, description: String, tokenizer: TokenizerLanguage? = null)`**, **`SourceKindDecl(id: SourceKindId, description: String)`** — One declared vocabulary entry.
-- **`TokenizerLanguage`** — `start: TokenizerState`, `targets: Set<TokenizerState>`, `states: Set<TokenizerState>`; `step(state, byte: Int): TokenizerState` reads one byte in 0..255, `run(state, text: String): TokenizerState` reads one Latin-1 character per byte. Raises `IllegalArgumentException` for a byte, character or state outside the language. Equality compares declarations.
+- **`VulnTypeId(raw: String)`** — Creates a lowercase Vulnerability type identifier.
+- **`SourceKindId(raw: String)`** — Creates a lowercase Source kind identifier.
+- **`VulnTypeDecl(id: VulnTypeId, description: String, tokenizer: TokenizerLanguage? = null)`** — Declares a Vulnerability type with an optional Tokenizer language.
+- **`SourceKindDecl(id: SourceKindId, description: String)`** — Declares a Source kind.
+- **`TokenizerLanguage`** — Exposes `start: TokenizerState`, `targets: Set<TokenizerState>` and `states: Set<TokenizerState>`. Equality compares declarations.
+- **`TokenizerLanguage.step(state: TokenizerState, byte: Int): TokenizerState`** — Reads one byte. A byte outside 0..255 or a state outside `states` raises `IllegalArgumentException`.
+- **`TokenizerLanguage.run(state: TokenizerState, text: String): TokenizerState`** — Reads one byte per Latin-1 character. A character above U+00FF or a state outside `states` raises `IllegalArgumentException`.
 - **`TokenizerState`** — A state obtained from a language, with `name: String`; consumers cannot construct it.
 - **`PolicyRow(sourceKind: SourceKindId, enables: Set<VulnTypeId>)`** — One policy statement.
 - **`TaintPolicy(rows: List<PolicyRow>)`** — The folded Source kind → Vulnerability type entries matrix; rows sharing a Source kind accumulate by union.

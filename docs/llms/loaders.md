@@ -7,11 +7,8 @@
 ```kotlin
 import edu.jhu.cobra.commons.phpmodels.DocumentSetLoader
 import edu.jhu.cobra.commons.phpmodels.ResourceOpener
-val yaml = "- subject: {function: example}
-  returns: str
-"
-val files = mapOf("index.txt" to "models.yaml
-", "models.yaml" to yaml)
+val yaml = "- subject: {function: example}\n  returns: str\n"
+val files = mapOf("index.txt" to "models.yaml\n", "models.yaml" to yaml)
 val set = DocumentSetLoader.load(ResourceOpener { files[it]?.byteInputStream() })
 set.entries.single().body.returns
 ```
