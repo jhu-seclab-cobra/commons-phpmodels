@@ -54,7 +54,7 @@ spellings; no other code inspects subject strings. Violations throw
 where the kind is open, a position typed `ModelSubject`: both sealed bases
 turn off the inherited wrapper, so a position typed by one concrete kind (a
 `throws` element, typed `ClassSubject`) decodes the bare spelling through
-that kind's creator. Jackson mechanism verified in [impl.md](impl.md).
+that kind's creator under [Jackson subtype binding](impl.md#design-specific).
 
 **Subtypes, YAML kind keys, and identity:**
 - `FunctionSubject(name)` — `function:`, folded.
@@ -81,7 +81,7 @@ identity.
 The base-class invariant covers both construction paths, so a directly
 constructed subject and a parsed spelling always agree on one identity.
 
-**Folding:** Subject creators fold only ASCII A–Z to a–z and preserve every other character, matching PHP identifier comparison.
+**Folding:** In the [declaration kinds](model-declarations.md#subject-kinds), folded names and owners map ASCII A–Z to a–z and preserve other characters. Sensitive fields retain their case. Root keyword constants use the uppercase spelling listed above.
 
 ### OperationSubject
 

@@ -20,12 +20,12 @@ Read the entry files in the order listed below.
 
 ## Imported Terms
 
-Terms of commons-value 0.1.1, the version this build declares. Each is defined only in its owning entry.
+The build declares commons-value 0.1.1. Its domain model defines the imported terms.
 
 | Term | Owning entry |
 |------|--------------|
-| Value | [commons-value Value](https://github.com/jhu-seclab-cobra/commons-value/blob/v0.1.1/docs/glossary/glossary-values.md#value) |
-| Primitive Value | [commons-value Primitive Value](https://github.com/jhu-seclab-cobra/commons-value/blob/v0.1.1/docs/glossary/glossary-values.md#primitive-value) |
-| Uncertain Value | [commons-value Uncertain Value](https://github.com/jhu-seclab-cobra/commons-value/blob/v0.1.1/docs/glossary/glossary-values.md#uncertain-value) |
+| Value | [commons-value Value](https://github.com/jhu-seclab-cobra/commons-value/blob/v0.1.1/docs/model.md#invariants) |
+| Primitive Value | [commons-value Primitive Value](https://github.com/jhu-seclab-cobra/commons-value/blob/v0.1.1/docs/model.md#entities) |
+| Uncertain Value | [commons-value Uncertain Value](https://github.com/jhu-seclab-cobra/commons-value/blob/v0.1.1/docs/model.md#entities) |
 
 [Retired names](glossary-retired.md).

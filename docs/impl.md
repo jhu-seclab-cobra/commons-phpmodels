@@ -63,9 +63,9 @@
 - Malformed port string (creator throws `IllegalArgumentException`); Rejected at decode; `ValueInstantiationException`.
 - Synonym port-pair spellings; All four spellings (`from`/`input`/`to`/`output`) as nullable creator parameters; a require-exactly-one check per side; `ValueInstantiationException` on a doubled or missing side.
 - `@JsonAlias` for the synonym pair; Unusable: a mapping naming both spellings decodes silently, later key overwriting the earlier; the invalid form is not rejected by that external API.
-- Creator parameter typed `JsonNode`; Receives the raw tree; `isBoolean`/`isIntegralNumber`/`isTextual` narrow the scalar shapes of a condition element and of a check's accepting value through one reader, any other shape throws in the creator; `ValueInstantiationException`.
+- A `JsonNode` creator parameter preserves the scalar shape for conditions and checks. The reader accepts boolean, integral, floating-point, null and text nodes. A mapping or sequence causes `ValueInstantiationException` during binding.
 - Non-null `JsonNode` creator parameter (`ArgumentCheck.accepts`); An explicit YAML `null` arrives as a `NullNode` and reads as the null scalar; an absent key fails as a missing creator parameter (`ArgumentCheckTest`); `MismatchedInputException`.
-- Integral node wider than `Long`; `isIntegralNumber` is true for a `BigInteger` node and `longValue()` silently wraps — `canConvertToLong()` gates the narrowing; out-of-range throws in the creator; `ValueInstantiationException`.
+- For integral nodes, `canConvertToLong()` guards `longValue()` against truncation. Wider integers follow the floating-point path through `doubleValue()`, which can lose precision.
 - Optional `when` field (`@JsonProperty("when")`, nullable `ArgPattern`) on the entry creator; Decodes a sequence when present, stays null when absent.
 - `ArgPattern` `init` failure (empty sequence, all wildcards, nested sequence or mapping element); Rejected at decode; `ValueInstantiationException`.
 - Sealed interface + `@JsonTypeInfo(Id.NAME, As.WRAPPER_OBJECT)` + `@JsonSubTypes`; One-key mapping (`function: strlen`) routes the wrapper key to the named subtype's delegating string creator.
@@ -83,5 +83,5 @@
 - Doubled key in one mapping (`STRICT_DUPLICATE_DETECTION`); Rejected at parse — never decodes last-wins, including a doubled synonym spelling (`from:` twice) the `exactlyOne` check cannot see; `JsonParseException`.
 - Second `---` document in one stream; Rejected by the root-level parser-exhaustion check in `ModelYaml.decode` — entries after the first document never drop silently; `IllegalArgumentException` (direct, not wrapped).
 
-- Binding failure types extend `JsonMappingException`; parse-level `JsonParseException` is a separate subtype. Both extend `JsonProcessingException`, so one catch in `ModelYaml.decode` covers every decode failure, which lets a caller present a single `IllegalArgumentException` for "malformed entry".
-- Three failures differ from `ValueInstantiationException`: a value-class `init` failure, a stray key under `treeToValue`, and a stray key rejected by the unwrapped holder's any-setter — but all extend `JsonProcessingException`, so the single-catch contract in `ModelYaml` holds.
+- `ModelYaml.decode` wraps Jackson parsing and binding failures (`JsonProcessingException`) in `IllegalArgumentException`. This includes the mapping failures from value classes, `treeToValue` and the unwrapped holder's any-setter.
+- Before binding, the alias check rejects aliases directly and wraps SnakeYAML parsing failures in `IllegalArgumentException`. The root exhaustion check rejects trailing content independently.

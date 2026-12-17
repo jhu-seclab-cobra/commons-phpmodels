@@ -108,10 +108,11 @@ Propagation describes argument flow independently of these Sections.
 
 | From | To | Relation | Cardinality | Meaning |
 |------|----|----------|-------------|---------|
-| Model | Matching Subject | identifies | 1:1 | The model states this subject's semantics and taint effects |
+| Model | Matching Subject | identifies | N:1 | Each Model identifies one subject. Within a document the subject and Condition pair is unique, including an absent Condition. |
 | Propagation | Port × Port | flows | N:— | Source kind entries at the from-port reach the to-port; an undeclared pair carries nothing |
 | Model (sources) | Source kind | produces | M:N | The source introduces these Source kind entries at its production site |
-| Model (characters) | Port, Character Class | bounds | N:1 | Every byte of the call result is a byte of a listed port's value and a member of the class |
+| Model (characters) | argument Port | of | 0..* per bound | When present, one or more arguments supply the allowed bytes. |
+| Model (characters) | Character Class | within | 0..1 per bound | Each result byte belongs to the specified class. At least one of *of* and *within* is required. |
 | Model (sinks) | Port × Vulnerability type | consumes under | N:M | The named argument or callee port is sensitive to that Vulnerability type |
 | Model (sanitizers) | Vulnerability type | neutralizes | M:N | These Vulnerability type entries removed from the carried value, or, for a check, from the argument a call returning the accepting value accepted |
 | Model (throws) | class | may throw | M:N | A call's own implementation may throw an instance of this exact class; a class outside the set is never thrown by it |
@@ -146,15 +147,11 @@ model, driven by the declarations defined here.
   model for any other subject naming it, in any section, is a load failure.
 - A propagation's from-port is an input port; its to-port is any different
   port. *return* as a from-port, from equals to, and an `unchanged` flow to another port are load failures.
-- A sink names an argument of a callable declaration or the callee input of
-  the dynamic invocation operation; neither the receiver nor the return is a sink.
-  A callee port in declaration behavior or operation behavior besides callee sinks is a load failure.
+- A sinks section is nonempty. Each element pairs one Port with one Vulnerability type. A function or method admits only argument sinks.
+  The dynamic invocation operation admits only unconditional callee sinks. Declaration subjects exclude the callee Port.
 - A callbacks section requires returns, is non-empty when declared, and is admitted only for callable subjects. Its declarations are replaced with the whole Value unit and unioned when candidate units join.
 - An effects section requires returns, is the empty sequence when declared, and is admitted only on a function or method entry without a signature ([model-declarations.md](model-declarations.md)). It is replaced with the whole Value unit; a join retains it only if every operand states it.
-- A propagation section requires a returns section in the same declaration.
-  Propagation without returns is a load failure. Exception: a declaration
-  carrying a signature derives its returns half from the declared return
-  type ([model-declarations.md](model-declarations.md)).
+- Propagation requires returns after [completion by a callable Signature](model-declarations.md#invariants).
 - A characters section requires a returns section, as propagation does,
   and declares *of*, *within*, or both. An *of* list is non-empty and
   names argument ports only, each the from-port of a declared flow into
@@ -166,10 +163,8 @@ model, driven by the declarations defined here.
 - Every regular expression of a model, a Key Pattern or a Character Class,
   follows the one dialect [impl.md](impl.md) names.
 - The *returns*, *propagation*, *characters*, and *throws* sections are declared only for
-  callable subjects. A class subject declares no assertion section. Every other non-callable
-  kind — constant, class constant, property, predefined variable — admits only *sources*.
-- A sources section produces a non-empty Source kind set. A sinks section is non-empty and each element names one argument port and one
-  Vulnerability type. A sanitizers element names a non-empty Vulnerability type set, or a check: one argument port, a scalar accepting value, and
+  callable subjects. A class subject declares no assertion section. Other non-callable declarations admit only *sources*.
+- Each source declares a nonempty Source kind set. A sanitizers element names a non-empty Vulnerability type set, or a check: one argument port, a scalar accepting value, and
   Vulnerability type entries, a class, or a type set other than `void`. The throws and effects sections are the two sections a declared
   empty value is a statement of: `throws: []` states no class, `effects: []` is the effects assertion, and each absent section asserts
   nothing. Each throws element is a class name, spelled and folded as a class subject.

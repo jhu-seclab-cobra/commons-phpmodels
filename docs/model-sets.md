@@ -24,10 +24,7 @@ Vocabulary, Policy, Source kind, Vulnerability type: [model.md](model.md).
 - **Manifest** — The ordered list of model document paths under a root,
   relative to it. A path that resolves to nothing is a load failure. A
   comment line or blank line is not an entry.
-- **Vocabulary accumulated by the consumer** — The vocabulary in force while a consumer
-  loads sets in order: the union of every set's declarations loaded so far.
-  Every reference in a set's policy and models is checked against the
-  accumulated vocabulary after that set's own declarations join it.
+- **Vocabulary accumulated by the consumer** — The union of declarations from unmapped sets loaded so far. The [validation rules](#invariants) distinguish mapped and unmapped sets.
 - **Repeated declaration** — A set declaring a name the accumulated vocabulary
   already holds. Admitted when the declaration is identical to the one in
   force; otherwise a load failure naming the set and the name. The set in
@@ -105,8 +102,10 @@ takes part.
   mapping never changes it.
 - A precedence ranks every verification kind exactly once; two kinds never
   share a rank.
-- A set's own declarations are in force before its policy and models are
-  checked; a set may reference what it declares.
+- An unmapped set checks its Policy and Models against the accumulated
+  Vocabulary merged with its own declarations. A mapped set ignores its
+  own declarations, checks source names against the Vocabulary Mapping
+  and validates targets and translated entries against the accumulated Vocabulary.
 - A mapping is total over the names its set uses: every name is mapped or
   discarded. A name listed in the mapping but unused by the set is not a
   failure.
@@ -115,8 +114,9 @@ takes part.
 - Translation never changes a subject, a port, a condition, a signature, the
   Value unit, or the throws section. Only names on the two
   vocabulary axes change.
-- Loading a set is a read of stored documents; a set is never written by
-  the load, and loading the same set twice yields equal results.
+- Loading leaves stored documents unchanged. Repeated loads yield equal
+  results for the same accumulated Vocabulary and Vocabulary Mapping
+  when the same paths are available and each supplies the same bytes.
 
 ## Cross-Structure Contracts
 

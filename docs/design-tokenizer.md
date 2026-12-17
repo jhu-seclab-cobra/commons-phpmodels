@@ -12,14 +12,11 @@ The type a vulnerability type's vocabulary entry holds. Semantics:
 - **Relationships:** `VulnTypeDecl` holds an optional `TokenizerLanguage`;
   `TokenizerLanguage` wraps one validated `TokenizerDecl` and the
   `TokenizerAutomaton` compiled from it. Arrows one-way.
-- **Exceptions:** `IllegalArgumentException` from the `init` of
-  `TokenizerDecl` and from `step` and `run` on a byte or state outside the
-  language; `VocabularyException` when a merge meets two different languages.
 - **Dependency roles:** Data holder: `TokenizerDecl` and its parts. Compiler:
   `TokenizerAutomaton`. Value type: `TokenizerLanguage`, built only by the
   decoder.
 
-## Component Design
+## Class / Type Specifications
 
 ### TokenizerLanguage
 
@@ -30,12 +27,8 @@ states, every state, and the transition function over bytes and strings.
 `states: Set<TokenizerState>` (every plain state and every tracked prefix).
 
 **Methods:**
-- `fun step(state, byte: Int): TokenizerState` — the next state on a byte in
-  0..255; `IllegalArgumentException` on another byte or a state outside
-  `states`.
-- `fun run(state, text: String): TokenizerState` — folds `step` over the
-  characters of `text`, one byte each; `IllegalArgumentException` on a
-  character above U+00FF.
+- `fun step(state: TokenizerState, byte: Int): TokenizerState` — returns the next state for one byte.
+- `fun run(state: TokenizerState, text: String): TokenizerState` — reads one byte per Latin-1 character from the supplied state.
 
 **Equality:** by declaration, so the merge of two vocabularies compares the
 languages as written.
@@ -65,15 +58,7 @@ offending state, word set or word.
 A tracked state expands into one position per prefix of its words, so the
 table is a plain deterministic automaton with no word buffer.
 
-**Algorithm:** for every position and every byte, the first rule whose class
-holds the byte and whose word condition holds gives the destination, else the
-`otherwise` state, else the same state. A destination that is a tracked state
-starts a spelling with the byte when entered from another state, and extends
-the spelling when it is the current state; a spelling that is no word prefix
-drops to the plain state. ASCII letters fold to lowercase before they enter
-a spelling.
-
-**Cost:** time and space `positions × 256`, paid once at load.
+[Transition table construction](spec-tokenizer.md) specifies rule selection and construction cost.
 
 ## Vocabulary Entry Wire Shape
 
@@ -100,6 +85,12 @@ vulnTypes:
 ```
 
 `sourceKinds` entries carry no `tokenizer` key; the strict decoder rejects it.
+
+## Exception / Error Types
+
+- `TokenizerDecl` raises `IllegalArgumentException` for an empty target set or a violation of the [state and word constraints](model-tokenizer.md#invariants).
+- Both `step` and `run` raise `IllegalArgumentException` for a state outside `states`. The same error applies to a byte outside 0..255 in `step` or a character above U+00FF in `run`.
+- `Vocabulary.merge` raises `VocabularyException` for conflicting declarations of the same Vulnerability type, including unequal Tokenizer languages.
 
 ## Caller Examples
 

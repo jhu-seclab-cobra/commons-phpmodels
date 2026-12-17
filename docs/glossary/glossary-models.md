@@ -10,12 +10,29 @@
 ### Matching Subject
 - **Definition:** The PHP declaration or library operation a Model identifies, of one of seven declaration kinds or the operation kind, spelled in PHP's own static-reference grammar.
 - **Example:** `mysqli::query` → the method subject of class `mysqli` and method `query`, both case-folded.
-- **Source:** `ModelSubject.kt` `ModelSubject`; `OperationSubject.kt` `OperationSubject`
+- **Source:** `ModelSubject.kt` `ModelSubject`; `OperationSubject.kt` `OperationSubject`; `ModelSubject.kt` `ConstantSubject` (root keywords, php-src `zend_get_special_const`)
+
+## Model Sections
 
 ### Section
-- **Definition:** One aspect of a Model: returns, propagation, characters, callbacks, effects, sources, sinks, sanitizers, throws or signature, with omission leaving that aspect unstated unless declared returns fixes omitted propagation to the empty flow set.
+- **Definition:** A part of a Model that describes one aspect of the declaration or its behavior.
 - **Example:** `returns: str` → the returns Section of a Model.
-- **Source:** `ModelBody.kt` `ModelBody`; `docs/model.md` Entities
+- **Source:** `ModelEntry.kt` `ModelEntry`, `SectionFields`, `ModelBody.kt` `ModelBody`, `docs/model.md` Entities
+
+| Member | Definition | Reference | Literature | Tools |
+|--------|------------|-----------|------------|-------|
+| `returns` | The Return Classification describes the call result. | none | none | none |
+| `propagation` | The declared flows specify which inputs reach which destinations. | none | none | none |
+| `characters` | The bound limits the bytes in the result. | none | none | none |
+| `callbacks` | Each invocation identifies a callable and the inputs it receives. | none | none | none |
+| `effects` | The empty sequence asserts the [effects contract](../model.md#entities). | none | none | none |
+| `sources` | Each source identifies the kinds of untrusted data it introduces. | none | none | none |
+| `sinks` | Each sink identifies a sensitive input and the vulnerability it can trigger. | none | none | none |
+| `sanitizers` | Each declaration states what the result neutralizes or what a successful check establishes about an argument. | none | none | none |
+| `throws` | The set names the exception classes the implementation may throw. | none | none | none |
+| `signature` | The declaration describes the subject's structure. | none | none | none |
+
+## Call Behavior
 
 ### Port
 - **Definition:** An explicitly named location in a call to a callable subject: an argument, the dynamic invocation selector, the receiver, the result, or a parameter or result of the subject's call to a callable it received as an argument.
@@ -23,8 +40,8 @@
 - **Source:** `Port.kt` `Port`
 
 ### Propagation
-- **Definition:** One declared flow from an argument, receiver or callback result of a call to a different Port of that call, excluding callee. A flow into the result marked `unchanged` states that the call returns the value at its from-port itself, not a new value.
-- **Example:** `{from: argument(0), to: return}` → the flow from the first argument to the call result; `{from: this, to: return, unchanged: true}` → the call returns its receiver.
+- **Definition:** One declared flow from an argument, receiver or callback result of a call to a different Port of that call, excluding callee.
+- **Example:** `{from: argument(0), to: return}` → the flow from the first argument to the call result; `{from: this, to: return, unchanged: true}` → the call returns the receiver itself.
 - **Source:** `ModelBody.kt` `Propagation`
 
 ### Signature

@@ -117,3 +117,12 @@ val set = DocumentSetLoader.load(ResourceOpener { files[it]?.byteInputStream() }
 val entry = set.entries.single()
 entry.body.returns
 ```
+
+```kotlin
+import edu.jhu.cobra.commons.phpmodels.VocabularyMappingLoader
+import edu.jhu.cobra.commons.phpmodels.VulnTypeId
+
+val names = "vulnTypes: {html: xss}\nsourceKinds: {}\n"
+val mapping = names.byteInputStream().use { VocabularyMappingLoader.load(it) }
+check(mapping.vulnType(VulnTypeId("html")) == VulnTypeId("xss"))
+```

@@ -73,8 +73,7 @@ Vulnerability type and Source kind names exist.
 Vulnerability type entries it enables. `TaintPolicy` — the folded Source kind →
 Vulnerability type entries matrix; rows sharing a Source kind accumulate by union.
 
-**Validation (`init`):** `enables` non-empty — a row enabling no
-Vulnerability type asserts nothing, like every other empty declared section.
+**Validation (`init`):** Each `PolicyRow` requires a nonempty `enables` set.
 
 **Methods:** `TaintPolicy.isDangerous(sourceKind, vulnType): Boolean`.
 
@@ -113,12 +112,13 @@ a single document, so the set loader is the only place these run.
 
 ## Exception / Error Types
 
-- `VocabularyException` (extends `IllegalArgumentException`) — undeclared
-  Source kind or Vulnerability type reference, duplicate vocabulary entry. Never raised past
-  the load boundary.
-- `IllegalArgumentException` — every other format violation, raised in
-  `init` blocks and creators while Jackson instantiates, so one catch at the
-  caller's load boundary covers every decode failure ([impl.md](impl.md)).
+- A load can raise `VocabularyException` for duplicate declarations, conflicting
+  redeclarations, undeclared references or invalid mapping references.
+  Direct calls to [Vocabulary operations](llms/vocabulary.md#api) can raise
+  the same exception when a lookup or verification finds an undeclared
+  name or a merge finds conflicting declarations.
+- `VocabularyException` and `DocumentSetException` extend `IllegalArgumentException`,
+  so callers can catch format failures at the [load boundary](impl.md#design-specific).
 
 Domain semantics: [model.md](model.md). The entry form:
 [design-entries.md](design-entries.md).

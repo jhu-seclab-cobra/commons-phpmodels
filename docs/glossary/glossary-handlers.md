@@ -17,6 +17,8 @@
 - **Example:** a string cast target → its source identity, result classifications and dispatch kept together.
 - **Source:** `HandlerFact.kt` `HandlerTarget`
 
+## Object Handler Slots
+
 ### `HandlerSlot`
 - **Definition:** The category of object operation queried in a `HandlerFact`.
 - **Example:** `CAST` → the conversion slot.
@@ -27,6 +29,8 @@
 | `CAST` | The slot performs a conversion. | none | none | none |
 | `COMPARE` | The slot compares objects or an object and another value. | none | none | none |
 | `OPERATION` | The slot performs an arithmetic, bitwise or boolean operation. | none | none | none |
+
+## Object Handler Requests
 
 ### `HandlerRequest`
 - **Definition:** The requested conversion type or opcode associated with one object-operation slot.
@@ -57,6 +61,8 @@
 | `ZEND_CONCAT` | The request selects string concatenation. | none | none | none |
 | `ZEND_BOOL_XOR` | The request selects boolean XOR. | none | none | none |
 | `ZEND_BOOL_NOT` | The request selects boolean NOT. | none | none | none |
+
+## String Dispatch Order
 
 ### `StringDispatch`
 - **Definition:** The order in which native conversion and the effective string method may provide a normal string result.

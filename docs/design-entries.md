@@ -34,11 +34,9 @@ carrying `subject:` and its sections. No discriminator, no deduction.
 
 ### ModelEntry
 
-**Responsibility:** One model: the subject it identifies and the sectioned
-statement asserted for it, under an optional condition. The subject is the
-entry's identity — the form carries no name. Several entries for one
-subject are alternatives; `ModelLoader` rejects two entries of one
-document sharing subject and condition ([design.md](design.md)).
+**Responsibility:** The subject groups alternative entries for lookup.
+Within a document, [`ModelLoader`](design.md) requires each pair of subject
+and condition to be unique, including the pair with no condition.
 
 **State/Fields:** `val subject: ModelSubject`, `val condition: ArgPattern?`
 (decoded from the optional `when:` field), `val signature: SignatureInfo?`,
@@ -49,13 +47,11 @@ before the signature-derived returns completion and rejects any unknown
 key ([impl.md](impl.md)); the creator completes them into the body.
 
 **Validation (`init`):**
-- An operation subject admits only unconditional `Port.Callee` sinks and no
+- An operation subject requires unconditional `Port.Callee` sinks and no
   signature, propagation or other sections; declaration subjects reject callee ports.
-- `subject` admits only the sections its kind allows: a non-callable
-  subject rejects returns, propagation, characters, callbacks, effects, throws, and the
-  condition; a class subject
-  declares nothing besides its signature; every other non-callable kind
-  declares only sources.
+- A non-callable declaration admits no condition. A class requires a class
+  signature and an empty body. Other non-callable declarations admit only
+  sources in the body.
 - Port admissibility follows the subject kind: a receiver port anywhere in
   the body requires a method subject; a source element's explicit
   production site requires a callable subject.
@@ -64,12 +60,7 @@ key ([impl.md](impl.md)); the creator completes them into the body.
 - For a `ClassSignature`, `ModelEntry.init` calls `validateClassNames()` to
   enforce the class-name constraints in
   [model-declarations.md](model-declarations.md#invariants).
-- A declared `CallableSignature` constrains every argument position the
-  entry names — propagation sides, the callable position of a callback
-  port, sink ports, explicit source sites, and the condition's
-  non-wildcard positions — to the parameter list, with the
-  write-direction and `void` rules of
-  [design-declarations.md](design-declarations.md).
+- A `CallableSignature` imposes the [arity, write direction and result constraints](design-declarations.md#signatureinfo-sealed) on the entry.
 - During YAML decoding, explicit `returns` beside a `CallableSignature` is rejected; a propagation or callbacks section beside a callable signature is completed
   into the Value unit with the derived classification before body
   construction, so `ModelBody`'s propagation-requires-returns rule holds.

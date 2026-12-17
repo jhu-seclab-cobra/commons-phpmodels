@@ -7,12 +7,10 @@ declarations they cannot see the body of: what a call returns, how values flow
 through it, which declarations produce untrusted data, consume it dangerously,
 or neutralize it, and what the declaration itself looks like (parameters,
 types, class structure). Several producers emit this knowledge — a Generated Layer extracted from upstream stub sources, hand-written rule files, and
-third-party fragments — and several consumers read it. Without one shared
-format and one shared validation implementation, each producer/consumer pair
-re-invents both. Without one shared organization of the documents, each
-side re-invents the loading convention, and a consumer mounting a
-source that spells its Vulnerability type entries and Source kind entries differently has
-nowhere to translate them.
+third-party fragments — and several consumers read it. Without a shared
+format, validation rules and loading convention, each producer and consumer
+must agree separately on how to load and validate documents and where to
+translate different names for the same Vulnerability type or Source kind.
 
 **System Role.** commons-phpmodels is the format library — it owns the
 model types, the YAML decoding, and the load-time validation of one

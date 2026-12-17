@@ -8,7 +8,7 @@
 | [model-declarations-class-names.md](model-declarations-class-names.md) | Class name and class aliases of a class signature. |
 | [model-declarations-handlers.md](model-declarations-handlers.md) | Effective object handler facts and inherited string behavior. |
 | [model-declarations.md](model-declarations.md) | Declaration entries: subject kinds, signatures, Generated Layer. |
-| [model-sets.md](model-sets.md) | Document Set instances, accumulated vocabulary, Vocabulary Mapping, Set Provenance rank. |
+| [model-sets.md](model-sets.md) | Document Set loading, Vocabulary Mapping and Precedence. |
 | [model-tokenizer.md](model-tokenizer.md) | Tokenizer language states, byte transitions and invariants. |
 | [model.md](model.md) | Model sections, subjects, taint vocabulary, relations, invariants. |
 | [design-bodies.md](design-bodies.md) | The model body, its section element types, the character bound. |
@@ -22,6 +22,7 @@
 | [design.md](design.md) | Vocabulary, policy, decoder, loaders. |
 | [spec-conditions.md](spec-conditions.md) | Spec conditions reference |
 | [spec-declared-types.md](spec-declared-types.md) | Spec declared types reference |
+| [spec-tokenizer.md](spec-tokenizer.md) | Tokenizer transition table construction and cost. |
 | [impl.md](impl.md) | Jackson YAML decoding APIs and their version-dependent defaults. |
 | [glossary/index.md](glossary/index.md) | Glossary/index reference |
 | [llms.txt](llms.txt) | Agent documentation index in llmstxt.org format, routing to llms/. |
