@@ -54,7 +54,7 @@ result
 - A callable `signature` forbids explicit `returns` and supplies it from `returnType` when either `propagation` or `callbacks` is present. With callbacks alone, `characters.within` is valid. Each `characters.of` port needs a declared flow from that port into `return`.
 - `effects:` requires a `function` or `method` subject, explicit `returns:` and no `signature:`; any other entry carrying it is rejected.
 - A callable `signature:` fixes the arity: an argument port (condition position, propagation side, sink, source `at:` site) outside the declared parameter list is rejected, unless the last parameter is variadic. An entry without a signature is not arity-checked.
-- With a callable `signature:`, a written-into argument port — a propagation `to:` side or a source `at:` site — must name a `byRef: true` parameter; a variadic-tail position resolves to the variadic parameter's flag.
+- In a callable `signature:`, a parameter with `writes: int` and the target of a propagation or source site on an argument must each have `byRef: true`. A variadic position uses the last parameter's flag. A parameter's `writes` alone supplies no `returns`.
 - With a callable `signature:` whose `returnType` is `void`, a propagation into `return` is rejected.
 - A `when:` condition on a non-callable subject is rejected.
 - The receiver port `this` anywhere in the body requires a `method` subject.

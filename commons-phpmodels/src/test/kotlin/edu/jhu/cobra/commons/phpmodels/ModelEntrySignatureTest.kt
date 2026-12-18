@@ -10,6 +10,8 @@ import kotlin.test.assertNull
  * Signature handling of decoded entries: subtype narrowing per subject kind
  * and the completion of the value unit from a declared return type.
  *
+ * - `integer output retains the input type` checks an optional write and a parameter without one.
+ * - `invalid output declarations fail loading` rejects writes by value and unsupported types.
  * - `signature narrows per subject kind` — callable, class, typed (with its
  *   literal value), and property signatures selected by the entry's subject.
  * - `signature-only entry asserts existence` — an empty body beside a
@@ -36,6 +38,42 @@ import kotlin.test.assertNull
  *   name.
  */
 internal class ModelEntrySignatureTest {
+    @Test
+    fun `integer output retains the input type`() {
+        val entry =
+            loadModel(
+                """
+                - subject: {function: replace}
+                  signature:
+                    params:
+                      - {name: subject, type: string}
+                      - {name: count, type: mixed, byRef: true, optional: true, writes: int}
+                    returnType: string
+                """.trimIndent(),
+            )
+        val params = assertIs<SignatureInfo.CallableSignature>(entry.signature).params
+        assertNull(params.first().writes)
+        assertEquals(DeclaredType("mixed"), params.last().type)
+        assertEquals(DeclaredType("int"), params.last().writes)
+        assertNull(entry.body.returns)
+    }
+
+    @Test
+    fun `invalid output declarations fail loading`() {
+        for (fields in listOf("writes: int", "byRef: true, writes: string", "byRef: true, writes: 0")) {
+            assertFailsWith<IllegalArgumentException>(fields) {
+                loadModel(
+                    """
+                    - subject: {function: replace}
+                      signature:
+                        params: [{name: count, type: mixed, $fields}]
+                        returnType: string
+                    """.trimIndent(),
+                )
+            }
+        }
+    }
+
     @Test
     fun `signature narrows per subject kind`() {
         val entries =

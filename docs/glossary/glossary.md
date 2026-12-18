@@ -12,7 +12,7 @@ Read the entry files in the order listed below.
 
 | File | Concern |
 |------|---------|
-| [glossary-declarations.md](glossary-declarations.md) | Declared types, Return Classification, class names and class aliases |
+| [glossary-declarations.md](glossary-declarations.md) | [Declared Type](glossary-declarations.md#declared-type) of a parameter, the value it writes (`writes: int`) or a result, Return Classification, class names and class aliases |
 | [glossary-models.md](glossary-models.md) | Models, their subjects, sections, ports, conditions and Value unit instances |
 | [glossary-vocabulary.md](glossary-vocabulary.md) | Source kind entries, Vulnerability type entries, the vocabulary and the policy |
 | [glossary-handlers.md](glossary-handlers.md) | Object-handler table facts, requests and string dispatch |

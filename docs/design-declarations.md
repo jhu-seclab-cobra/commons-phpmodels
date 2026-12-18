@@ -15,9 +15,9 @@ the declared-type vocabulary. Subject spellings and creators:
   `Visibility` (PUBLIC, PROTECTED, PRIVATE)
 - **Relationships:** `ModelEntry` contains at most one `SignatureInfo`
   ([design-entries.md](design-entries.md)); `CallableSignature`
-  contains `ParameterInfo`s; `ParameterInfo`, `TypedSignature`, and
-  `PropertySignature` contain one `DeclaredType` each. All arrows one-way
-  into the data types.
+  contains `ParameterInfo`s. Each parameter has a `DeclaredType` for its input
+  and may have one for its output. `TypedSignature` and `PropertySignature`
+  each contain one `DeclaredType`.
 - **Exceptions:** `IllegalArgumentException` at decode — a malformed
   spelling or an unknown declared type ([design.md](design.md)).
 - **Dependency roles:** Data holders: the signature types, `ParameterInfo`,
@@ -104,13 +104,22 @@ caller.
 
 ### ParameterInfo
 
-**Responsibility:** One declared parameter: `name: String`,
-`type: DeclaredType`, `optional: Boolean`, `byRef: Boolean`,
-`variadic: Boolean`, `namedExtras: NamedExtras? = null`,
-`default: String? = null`. Position is list order.
-**Validation (`init`):** `name` non-blank; a non-null `namedExtras` requires
-`variadic`; a non-null `default` requires `optional` and not `variadic`, and
-must spell a PHP scalar literal.
+**Responsibility.** Each parameter has a `name: String`, an input
+`type: DeclaredType` and three flags, `optional`, `byRef` and `variadic`.
+List order gives its position. The optional fields `namedExtras: NamedExtras?`,
+`default: String?` and `writes: DeclaredType?` default to null.
+
+`writes` gives the [Declared Type](glossary/glossary-declarations.md#declared-type)
+of the value the callee writes whenever the caller supplies this parameter.
+For example, `{name: count, type: mixed, byRef: true, writes: int}` accepts
+any input and replaces it with an integer. An absent or null `writes` makes
+no assertion about the output. The field declares no flow or return value.
+
+**Validation.** Construction and decoding require a nonblank name.
+Only a by-reference parameter may declare `writes`, and the only supported
+spelling is `int`. Only a variadic parameter may declare `namedExtras`.
+A non-null `default` must spell a PHP scalar literal on an optional,
+nonvariadic parameter. Violations raise `IllegalArgumentException`.
 
 `default` is the default the stub declares when it is a scalar literal:
 `true`, `false` or `null`, a decimal integer or float, or a quoted string

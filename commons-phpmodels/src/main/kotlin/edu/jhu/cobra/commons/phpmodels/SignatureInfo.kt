@@ -187,7 +187,9 @@ public sealed interface SignatureInfo {
  *   literal (`false`, `null`, `0`, `'x'`); null when the parameter declares no
  *   default or one that is not such a literal (a constant, an expression, an
  *   array).
- * @throws IllegalArgumentException If the name is blank, a nonvariadic
+ * @property writes The type written whenever this argument is supplied, or null for an unspecified output.
+ * @throws IllegalArgumentException If [writes] is present without [byRef] or names a type other than `int`,
+ *   the name is blank, a nonvariadic
  *   parameter states a named-extra policy, or the default is stated on a
  *   parameter that is not optional, is variadic, or is not a scalar literal.
  */
@@ -199,9 +201,12 @@ public data class ParameterInfo(
     val variadic: Boolean = false,
     val namedExtras: NamedExtras? = null,
     val default: String? = null,
+    val writes: DeclaredType? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Parameter declares a blank name" }
+        require(writes == null || byRef) { "Only a by-reference parameter declares writes" }
+        require(writes == null || writes.raw == "int") { "Unsupported output type $writes for parameter $name" }
         require(variadic || namedExtras == null) { "Only a variadic parameter declares namedExtras" }
         require(
             default == null || (optional && !variadic),
