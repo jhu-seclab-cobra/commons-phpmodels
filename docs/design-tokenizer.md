@@ -29,6 +29,7 @@ states, every state, and the transition function over bytes and strings.
 **Methods:**
 - `fun step(state: TokenizerState, byte: Int): TokenizerState` — returns the next state for one byte.
 - `fun run(state: TokenizerState, text: String): TokenizerState` — reads one byte per Latin-1 character from the supplied state.
+- `fun context(state: TokenizerState): OutputContext?` — the output context whose list holds the state, or null.
 
 **Equality:** by declaration, so the merge of two vocabularies compares the
 languages as written.
@@ -44,7 +45,8 @@ vulnerability type entry; no other public constructor exists.
 ### TokenizerDecl, StateDecl, RuleDecl
 
 **Responsibility:** The declaration as written: `start`, `targets`, `words`
-(word set name to words) and `states` (name to `StateDecl`); a `StateDecl`
+(word set name to words), `states` (name to `StateDecl`) and `contexts`
+(`OutputContext` to the state names it holds, empty by default); a `StateDecl`
 holds ordered `rules`, an `otherwise` name and a `track` word set name; a
 `RuleDecl` holds the `chars` class, the `next` state name and `ifWord`.
 

@@ -15,16 +15,23 @@ import edu.jhu.cobra.commons.value.Unsure
  *   without a check, in the accepted argument with one.
  * @property check The checked argument and its accepting value, or null for
  *   a result element.
+ * @property contexts The output contexts where a result element neutralizes
+ *   [vulnTypes], or null when it neutralizes them in every context.
  * @throws IllegalArgumentException If a result element declares no vulnerability type,
- *   or a check element states nothing about the accepted argument.
+ *   a check element states nothing about the accepted argument, or [contexts]
+ *   is empty or sits on a check element.
  */
 public data class SanitizerDecl(
     val vulnTypes: Set<VulnTypeId> = emptySet(),
     val check: ArgumentCheck? = null,
+    val contexts: Set<OutputContext>? = null,
 ) {
     init {
         require(vulnTypes.isNotEmpty() || check?.statesBound == true) {
             "Sanitizers element declares no vulnerability type, and no check 'within' class or 'types' set"
+        }
+        require(contexts == null || (contexts.isNotEmpty() && check == null)) {
+            "Sanitizers element lists no output context, or lists contexts on a check"
         }
     }
 }

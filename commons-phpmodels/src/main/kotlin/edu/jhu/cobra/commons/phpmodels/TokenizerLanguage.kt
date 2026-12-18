@@ -41,6 +41,12 @@ public class TokenizerLanguage
 
         public val states: Set<TokenizerState> get() = automaton.states
 
+        private val contextOf: Map<String, OutputContext> =
+            declaration.contexts.flatMap { (context, names) -> names.map { it to context } }.toMap()
+
+        /** The output context [state] lies in, or null when the declaration lists [state] in none. */
+        public fun context(state: TokenizerState): OutputContext? = contextOf[state.name]
+
         /**
          * The state reached from [state] on the byte [byte].
          *

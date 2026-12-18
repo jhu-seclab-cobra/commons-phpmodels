@@ -27,6 +27,11 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
 - **Word Set** — A named list of words a tracked state matches, ignoring
   ASCII case. A rule marked *if-word* applies only while the spelling since
   entry is a whole word of the set.
+- **[Output context](glossary/glossary-vocabulary.md#output-context)** — The
+  place in an HTML document a value is written into, as far as an encoding
+  sanitizer depends on it: element content, a double-quoted, a single-quoted
+  or an unquoted attribute value. A language lists the untracked states each
+  context holds; a state it lists in no context names no context.
 
 ## Relations
 
@@ -37,6 +42,8 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
 | Tokenizer language | Tokenizer state | has | 1:N | Every declared state, with a tracked state expanded to one state per word prefix |
 | Tokenizer state | Tokenizer state | moves to, on a byte | N:1 | Total: every state has exactly one next state for each of the 256 byte values |
 | Tokenizer language | Target States | marks | 1:1..N | A non-empty subset of the untracked states |
+| Tokenizer state | Output context | lies in | N:0..1 | The context a value written at the state is read in |
+| Sanitizers element | Output context | lists | M:N | The contexts where the result element neutralizes its types; none listed means every context |
 
 ## State Model
 
@@ -60,7 +67,8 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
   colon is reserved for tracked prefixes, so no declared name collides with one.
 - Every rule destination, *otherwise* state, track name, start and target
   names a declared item.
-- The start state and every target state are untracked.
+- The start state, every target state and every state an output context
+  lists are untracked. Two output contexts list no common state.
 - A rule marked *if-word* sits in a tracked state.
 - A word set is non-empty, and each of its words is non-empty and a Latin-1
   string.

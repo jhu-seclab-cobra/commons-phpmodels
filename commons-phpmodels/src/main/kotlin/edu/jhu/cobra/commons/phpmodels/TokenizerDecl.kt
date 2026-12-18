@@ -39,14 +39,17 @@ internal data class StateDecl(
  *   after a URL attribute's `=` and its opening quote).
  * @property words Named word sets a tracked state matches against, case-insensitively.
  * @property states The declared states by name.
+ * @property contexts The untracked states each output context holds; a state no context lists names none.
  * @throws IllegalArgumentException If a name is malformed or undeclared, a word is empty or not a Latin-1
- *   string, a rule's `ifWord` sits in an untracked state, or the start or a target is a tracked state.
+ *   string, a rule's `ifWord` sits in an untracked state, the start, a target or a context state is a tracked
+ *   state, or two contexts list one state.
  */
 internal data class TokenizerDecl(
     val start: String,
     val targets: Set<String>,
     val words: Map<String, List<String>> = emptyMap(),
     val states: Map<String, StateDecl>,
+    val contexts: Map<OutputContext, Set<String>> = emptyMap(),
 ) {
     init {
         states.keys.forEach { requireName("state", it) }
@@ -54,7 +57,10 @@ internal data class TokenizerDecl(
         words.forEach { (set, members) -> requireWords(set, members) }
         states.forEach { (name, state) -> requireState(name, state) }
         require(targets.isNotEmpty()) { "Tokenizer declares no target state" }
-        (targets + start).forEach { requireUntrackedState(it) }
+        (targets + start + contexts.values.flatten()).forEach { requireUntrackedState(it) }
+        contexts.values.flatten().groupingBy { it }.eachCount().forEach { (state, count) ->
+            require(count == 1) { "Tokenizer state '$state' is listed by more than one output context" }
+        }
     }
 
     private fun requireName(
@@ -88,7 +94,7 @@ internal data class TokenizerDecl(
 
     private fun requireUntrackedState(name: String) {
         val state = states[name]
-        require(state != null) { "Tokenizer start or target '$name' is not a declared state" }
-        require(state.track == null) { "Tokenizer start or target '$name' is a tracked state" }
+        require(state != null) { "Tokenizer start, target or context state '$name' is not a declared state" }
+        require(state.track == null) { "Tokenizer start, target or context state '$name' is a tracked state" }
     }
 }

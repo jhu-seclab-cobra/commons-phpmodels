@@ -20,6 +20,7 @@ import kotlin.test.assertTrue
  * - `step and run read each character as one Latin-1 byte` — a value above 255 is rejected.
  * - `an undeclared state is rejected even for empty text` — validates the initial state before reading
  * - `a malformed language is rejected` — unknown names, misplaced `ifWord`, tracked start or target, bad words.
+ * - `a state names the output context that lists it` — `context`, an unlisted state, and a malformed context list.
  * - `equal languages compare equal and a differing redeclaration conflicts` — merge compares the language.
  */
 internal class TokenizerLanguageTest {
@@ -175,6 +176,29 @@ internal class TokenizerLanguageTest {
         broken("[href, src]", "[href, '']", "link-attribute")
         broken("[href, src]", "['hĀ']", "link-attribute")
         broken("name-start:\n", "Name_Start:\n", "Name_Start")
+    }
+
+    @Test
+    fun `a state names the output context that lists it`() {
+        val contexts = "      contexts:\n        element: [text]\n        attribute-unquoted: [value, other-value]\n"
+        val yaml = linkLanguage.replace("sourceKinds: []", contexts + "sourceKinds: []")
+        val language = linkType(yaml)
+        assertEquals(OutputContext.ELEMENT, language.context(language.run(language.start, "a")))
+        assertEquals(OutputContext.ATTRIBUTE_UNQUOTED, language.context(language.run(language.start, "< href=")))
+        assertEquals(OutputContext.ATTRIBUTE_UNQUOTED, language.context(language.run(language.start, "< a=")))
+        assertNull(language.context(language.run(language.start, "<")))
+        assertNull(linkType().context(linkType().start))
+        fun broken(
+            to: String,
+            expected: String,
+        ) {
+            val failure = assertFailsWith<IllegalArgumentException> { load(yaml.replace("element: [text]", to)) }
+            assertTrue(expected in failure.message.orEmpty(), failure.message)
+        }
+        broken("element: [name]", "name")
+        broken("element: [nowhere]", "nowhere")
+        broken("element: [value]", "value")
+        broken("script: [text]", "script")
     }
 
     @Test
