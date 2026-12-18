@@ -37,6 +37,9 @@ import kotlin.test.assertNotEquals
  * - `matchesAlternatives …` — the per-position alternatives: all holding, all failing, mixed or unknown
  *   alternatives, an omitted port, independent ports, a wildcard position that is never read, a
  *   pattern longer than the call, and an omitted port read as its declared default.
+ * - `caseless prefix …` — the `{caselessPrefix: text}` element: its decode and rejected shapes, its
+ *   validation, its place in `positions` and equality, its match over known strings with ASCII-only
+ *   folding, and its reading of an unknown alternative through the known prefixes it starts with.
  */
 internal class ArgPatternTest {
     private fun condition(yaml: String): ArgPattern? =
@@ -248,5 +251,82 @@ internal class ArgPatternTest {
                 listOf(BoolVal(true), IntVal(2)),
             )
         for (call in calls) assertEquals(pattern.matches(call), pattern.matchesAlternatives(call.map { setOf(it) }))
+    }
+
+    private val location = ArgPattern(listOf(null), mapOf(0 to "Location:"))
+
+    @Test
+    fun `caseless prefix decodes from its mapping element`() {
+        assertEquals(location, condition("[{caselessPrefix: 'Location:'}]"))
+        assertEquals(
+            ArgPattern(listOf(null, BoolVal(true)), mapOf(0 to "a")),
+            condition("[{caselessPrefix: a}, true]"),
+        )
+    }
+
+    @Test
+    fun `caseless prefix rejects other mapping shapes`() {
+        assertFailsWith<IllegalArgumentException> { condition("[{caselessPrefix: 1}]") }
+        assertFailsWith<IllegalArgumentException> { condition("[{caselessPrefix: a, b: c}]") }
+        assertFailsWith<IllegalArgumentException> { condition("[{caselessPrefix: ''}]") }
+    }
+
+    @Test
+    fun `caseless prefix needs a wildcard position of the pattern`() {
+        assertFailsWith<IllegalArgumentException> { ArgPattern(listOf(IntVal(1)), mapOf(0 to "a")) }
+        assertFailsWith<IllegalArgumentException> { ArgPattern(listOf(null), mapOf(1 to "a")) }
+        assertFailsWith<IllegalArgumentException> { ArgPattern(listOf(null), mapOf(0 to "")) }
+    }
+
+    @Test
+    fun `caseless prefix counts as a constrained position`() {
+        assertEquals(listOf(0, 2), ArgPattern(listOf(null, null, IntVal(1)), mapOf(0 to "a")).positions)
+        assertNotEquals(location, ArgPattern(listOf(null), mapOf(0 to "Refresh:")))
+        assertNotEquals<ArgPattern>(location, ArgPattern(listOf(StrVal("Location:"))))
+    }
+
+    @Test
+    fun `caseless prefix matches a known string under ASCII folding only`() {
+        assertEquals(true, location.matches(listOf(StrVal("Location: /home"))))
+        assertEquals(true, location.matches(listOf(StrVal("lOCATION:x"))))
+        assertEquals(false, location.matches(listOf(StrVal("X-To: /home"))))
+        assertEquals(false, location.matches(listOf(StrVal("Location"))))
+        assertEquals(false, ArgPattern(listOf(null), mapOf(0 to "k")).matches(listOf(StrVal("K"))))
+        assertEquals(false, ArgPattern(listOf(null), mapOf(0 to "1")).matches(listOf(IntVal(1))))
+        assertEquals(null, location.matches(listOf(null)))
+    }
+
+    @Test
+    fun `caseless prefix reads an unknown alternative through its known prefixes`() {
+        fun outcome(vararg known: String) =
+            location.matchesAlternatives(listOf(setOf(null)), knownPrefixes = listOf(known.toSet()))
+        assertEquals(null, location.matchesAlternatives(listOf(setOf(null))))
+        assertEquals(true, outcome("Location: "))
+        assertEquals(true, outcome("location:https://a"))
+        assertEquals(null, outcome("Loc"))
+        assertEquals(null, outcome(""))
+        assertEquals(false, outcome("X-"))
+        assertEquals(false, outcome("Location-X"))
+        assertEquals(null, outcome("Location: ", "X-"))
+        assertEquals(null, outcome("Location: ", "Loc"))
+        assertEquals(false, outcome("X-", "Refresh: "))
+    }
+
+    @Test
+    fun `caseless prefix combines known and unknown alternatives`() {
+        val known = listOf(setOf("Location: "))
+        fun outcome(vararg alternatives: IPrimitiveVal?) =
+            location.matchesAlternatives(listOf(alternatives.toSet()), knownPrefixes = known)
+        assertEquals(true, outcome(StrVal("location: /"), null))
+        assertEquals(null, outcome(StrVal("X-To: /"), null))
+        assertEquals(false, outcome(StrVal("X-To: /")))
+        assertEquals(true, location.matchesAlternatives(emptyList(), listOf(StrVal("Location: /"))))
+    }
+
+    @Test
+    fun `known prefixes leave an equality position unchanged`() {
+        val pattern = ArgPattern(listOf(StrVal("Location: /")))
+        val known = listOf(setOf("Location: /"))
+        assertEquals(null, pattern.matchesAlternatives(listOf(setOf(null)), knownPrefixes = known))
     }
 }

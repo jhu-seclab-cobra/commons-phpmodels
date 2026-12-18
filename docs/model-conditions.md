@@ -2,28 +2,31 @@
 
 ## Entities
 
-- **[Condition](glossary/glossary-models.md#condition)** constrains scalar argument positions of one Model; `_` leaves a position unconstrained.
+- **[Condition](glossary/glossary-models.md#condition)** constrains argument positions of one Model; `_` leaves a position unconstrained.
+- A constrained position states either one expected scalar the argument equals or one [Caseless prefix](glossary/glossary-models.md#caseless-prefix) a string argument starts with.
 - A Model with a Condition is a complete alternative for that pattern; its Sections are not deltas over another entry.
 - A Model without a Condition supplies the consumer's unconditional alternative.
-- The consumer supplies its knowledge of call arguments; the library compares that knowledge with the Condition.
+- The consumer supplies its knowledge of call arguments; the library compares that knowledge with the Condition. For an unknown argument that knowledge may include the constant text the argument is known to start with.
 
 ## Relations
 
 | From | To | Cardinality | Meaning |
 |------|----|-------------|---------|
 | Matching Subject | Model with a Condition | 1:N | Alternatives describing one subject |
-| Condition | Constrained argument position | 1:N | Equality to one expected Primitive Value |
+| Condition | Constrained argument position | 1:N | Equality to one expected Primitive Value, or a start with one Caseless prefix |
 | Model | Condition | 1:0..1 | The entry's optional argument constraint |
 
 ## State Model
 
-A constrained position has one of three outcomes.
+One argument satisfies its position as follows. A known argument satisfies an expected scalar when it equals it, and a Caseless prefix when it is a string that starts with the prefix after both fold the ASCII letters `A`-`Z` to lower case; a known argument of another type fails a Caseless prefix. An unknown argument is undecidable, except at a Caseless prefix position when the consumer supplies the constant text the argument starts with: once that text is at least as long as the prefix it decides as a known string does; while it is shorter, a text the folded prefix starts with is undecidable and any other text fails.
 
 | Outcome | Condition |
 |---------|-----------|
-| holds | A nonempty set contains only the expected scalar, or an omitted position has that scalar as its default |
-| fails | A nonempty set contains only known unequal scalars, or an omitted position has no scalar default or a different default |
-| undecidable | Supplied alternatives are mixed, empty, or contain an unknown value |
+| holds | A nonempty set contains only arguments that satisfy the position, or an omitted position has a default that does |
+| fails | A nonempty set contains only arguments that fail the position, or an omitted position has no scalar default or a default that fails it |
+| undecidable | Supplied alternatives are mixed, empty, or contain an unknown value that is not decided by its known start |
+
+A constrained position has one of the three outcomes above.
 
 Any failing constrained position makes the whole Condition fail; otherwise an undecidable position makes it undecidable; otherwise it holds.
 Wildcard positions do not participate in this reduction.
@@ -35,7 +38,8 @@ An alternatives match reads omitted constrained positions from the supplied scal
 
 - Only function and method Models admit a Condition.
 - A Condition has at least one position and at least one constrained position.
-- An expected scalar is a Primitive Value other than Uncertain Value; nested lists and maps are invalid.
+- An expected scalar is a Primitive Value other than Uncertain Value; a Caseless prefix is nonempty text; any other nested list or map is invalid.
+- A Caseless prefix folds only the ASCII letters, as PHP folds names byte-wise; a byte at or above `0x80` compares as it is.
 - Scalar equality preserves the concrete Value form: integer one and floating-point one are unequal.
 - Each Model satisfies its section invariants independently.
 - Two entries in one document with equal Matching Subject and Condition, including two unconditional entries, are invalid.

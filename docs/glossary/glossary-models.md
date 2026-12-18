@@ -50,8 +50,13 @@
 - **Source:** `SignatureInfo.kt` `SignatureInfo`
 
 ### Condition
-- **Definition:** An optional scalar-equality pattern on a Model, with one expected Primitive Value or wildcard per argument position.
+- **Definition:** An optional argument pattern on a Model, with one expected Primitive Value, Caseless prefix or wildcard per argument position.
 - **Example:** `when: [_, false]` → a Condition constraining only the second argument.
+- **Source:** `ArgPattern.kt` `ArgPattern`; `docs/model-conditions.md`
+
+### Caseless prefix
+- **Definition:** A Condition element stating the text a string argument starts with, compared after folding the ASCII letters `A`-`Z` to lower case.
+- **Example:** `when: [{caselessPrefix: 'Location:'}]` → holds for the argument `location: /home`, fails for `X-To: /home`.
 - **Source:** `ArgPattern.kt` `ArgPattern`; `docs/model-conditions.md`
 
 ### Value unit

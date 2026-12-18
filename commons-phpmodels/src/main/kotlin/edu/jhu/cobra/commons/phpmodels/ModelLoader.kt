@@ -24,7 +24,7 @@ internal object ModelLoader {
         val keys = HashSet<Pair<ModelSubject, ArgPattern?>>()
         for (entry in entries) {
             require(keys.add(entry.subject to entry.condition)) {
-                "Duplicate entry for ${entry.subject} under condition ${entry.condition?.expected ?: "none"}"
+                "Duplicate entry for ${entry.subject} under condition ${entry.condition ?: "none"}"
             }
         }
         return entries
