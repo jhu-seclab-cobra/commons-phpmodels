@@ -7,6 +7,7 @@ import edu.jhu.cobra.commons.value.IPrimitiveVal
 import edu.jhu.cobra.commons.value.IntVal
 import edu.jhu.cobra.commons.value.NullVal
 import edu.jhu.cobra.commons.value.StrVal
+import edu.jhu.cobra.commons.value.asciiFold
 
 /**
  * Reads one YAML scalar as the PHP scalar it spells: boolean, integer within

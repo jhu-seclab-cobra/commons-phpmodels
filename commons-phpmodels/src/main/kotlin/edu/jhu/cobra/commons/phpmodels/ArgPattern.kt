@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import edu.jhu.cobra.commons.value.IPrimitiveVal
 import edu.jhu.cobra.commons.value.StrVal
 import edu.jhu.cobra.commons.value.Unsure
+import edu.jhu.cobra.commons.value.asciiFold
 
 /**
  * One decoded `when:` condition of a model entry: per argument position the

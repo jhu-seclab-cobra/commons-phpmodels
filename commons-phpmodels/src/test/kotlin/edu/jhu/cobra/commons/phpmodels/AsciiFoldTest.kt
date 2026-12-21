@@ -1,6 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
 import edu.jhu.cobra.commons.value.BoolVal
+import edu.jhu.cobra.commons.value.asciiFold
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

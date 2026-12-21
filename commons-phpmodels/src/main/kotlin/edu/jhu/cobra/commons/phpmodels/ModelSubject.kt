@@ -3,6 +3,7 @@ package edu.jhu.cobra.commons.phpmodels
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
+import edu.jhu.cobra.commons.value.asciiFold
 
 /**
  * The PHP declaration or library operation a model identifies. One subtype per kind,

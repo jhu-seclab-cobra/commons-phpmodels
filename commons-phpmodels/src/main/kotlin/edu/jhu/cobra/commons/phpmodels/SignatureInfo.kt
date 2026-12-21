@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import edu.jhu.cobra.commons.value.IPrimitiveVal
+import edu.jhu.cobra.commons.value.asciiFold
 
 /**
  * The decoded signature section of a declaration entry: what the declaration
