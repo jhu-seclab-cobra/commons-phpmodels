@@ -13,7 +13,7 @@ Document Set instances: how models are stored and published, how a consumer tran
 
 ### Vocabulary Mapping
 - **Definition:** A consumer-supplied translation, total over one Document Set, from each Vulnerability type and Source kind the set names to a name of the consumer's Vocabulary or to an explicit discard.
-- **Example:** `vulnTypes: {html: xss}` → a Vocabulary Mapping from `html` to `xss`.
+- **Example:** `{vulnTypes: {html: xss}, sourceKinds: {}}` → a Vocabulary Mapping from `html` to `xss`.
 - **Source:** `VocabularyMapping.kt` `VocabularyMapping`
 
 ## Provenance

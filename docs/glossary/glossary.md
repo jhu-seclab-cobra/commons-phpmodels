@@ -4,7 +4,7 @@ Established vocabulary of commons-phpmodels. Every term names one concept, and a
 
 ## Conventions
 
-Source locations are relative to `commons-phpmodels/src/main/kotlin/edu/jhu/cobra/commons/phpmodels/`. A Source that names a document starts at the repository root. Citations resolve in `docs/references.bib`.
+Source paths start at `commons-phpmodels/src/main/kotlin/edu/jhu/cobra/commons/phpmodels/` for Kotlin files and at the repository root for documents. Citations resolve in `docs/references.bib` (collection `CobraPHP Docs`).
 
 ## Files
 

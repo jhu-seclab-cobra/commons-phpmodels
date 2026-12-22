@@ -8,7 +8,7 @@
 - **Source:** `HandlerFact.kt` `HandlerTable`
 
 ### `HandlerFact`
-- **Definition:** The established absence or possible targets of one slot and request in a `HandlerTable`.
+- **Definition:** A fact that records absence or lists possible native functions for one slot and optional request in a `HandlerTable`.
 - **Example:** an absent arithmetic slot → a `HandlerFact` with no targets.
 - **Source:** `HandlerFact.kt` `HandlerFact`
 

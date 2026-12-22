@@ -15,7 +15,7 @@ What a declaration of PHP code looks like: its declared types, the classificatio
 ## Return Classification
 
 ### Return Classification
-- **Definition:** The closed classification of a call result, one of str, num, bool and any, derived at load from the declared return type as the common classification of its alternatives, or any when they differ.
+- **Definition:** A Return Classification describes a call result as str, num, bool or any, stated explicitly or derived from the alternatives of a Declared Type.
 - **Example:** `int|float` → num; `int|false` → any.
 - **Source:** `ReturnKind.kt` `ReturnKind`; `docs/model-declarations.md` Return Classification
 

@@ -4,13 +4,13 @@
 
 ### Model
 - **Definition:** A declarative statement about a PHP declaration or library operation, composed of at least one aspect of behavior or declaration structure.
-- **Example:** `subject: {function: f}, returns: str` → a Model asserting a string result.
+- **Example:** `- {subject: {function: f}, returns: str}` → a Model asserting a string result.
 - **Source:** `ModelEntry.kt` `ModelEntry`; `ModelBody.kt` `ModelBody`
 
 ### Matching Subject
-- **Definition:** The PHP declaration or library operation a Model identifies, of one of seven declaration kinds or the operation kind, spelled in PHP's own static-reference grammar.
+- **Definition:** A Matching Subject identifies one of seven PHP declaration kinds by its PHP spelling or the dynamic invocation operation by the exact name `dynamic_invocation`.
 - **Example:** `mysqli::query` → the method subject of class `mysqli` and method `query`, both case-folded.
-- **Source:** `ModelSubject.kt` `ModelSubject`; `OperationSubject.kt` `OperationSubject`; `ModelSubject.kt` `ConstantSubject` (root keywords, php-src `zend_get_special_const`)
+- **Source:** `ModelSubject.kt` `ModelSubject`, `ConstantSubject`, `isRootKeyword` and `OperationSubject.kt` `OperationSubject`
 
 ## Model Sections
 
@@ -50,17 +50,17 @@
 - **Source:** `SignatureInfo.kt` `SignatureInfo`
 
 ### Condition
-- **Definition:** An optional argument pattern on a Model, with one expected Primitive Value, Caseless prefix or wildcard per argument position.
+- **Definition:** An argument pattern that constrains positions by scalar equality or an ASCII case-insensitive prefix and leaves wildcard positions unconstrained.
 - **Example:** `when: [_, false]` → a Condition constraining only the second argument.
 - **Source:** `ArgPattern.kt` `ArgPattern`; `docs/model-conditions.md`
 
 ### Caseless prefix
-- **Definition:** A Condition element stating the text a string argument starts with, compared after folding the ASCII letters `A`-`Z` to lower case.
+- **Definition:** The required beginning of a string argument, compared by folding ASCII uppercase letters in both strings to lowercase.
 - **Example:** `when: [{caselessPrefix: 'Location:'}]` → holds for the argument `location: /home`, fails for `X-To: /home`.
 - **Source:** `ArgPattern.kt` `ArgPattern`; `docs/model-conditions.md`
 
 ### Value unit
-- **Definition:** The coupled statement of the returns, propagation, characters, callbacks and effects sections of a Model, which one declaration replaces whole: a non-empty set of Return Classification values, the exhaustive set of propagations, an optional character bound, the immediate callback declarations with their input supplies, and the optional effects assertion `effects: []`, which states that after parameter reception the native operation terminates normally apart from separately declared raises, depends only on the declared inputs, and has no observable interaction besides its declared port flows, immediate invocations and separately modeled raises.
+- **Definition:** The group of Return Classification values, flows, byte bounds, callback declarations and optional effects assertion that a consumer replaces together.
 - **Example:** A model declaring returns `str` and no propagation → the Value unit of classification str with no flow.
 - **Source:** `ModelBody.kt` `ValueUnit`, `ModelBody` method `valueUnit`
 

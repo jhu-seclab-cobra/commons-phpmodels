@@ -38,7 +38,36 @@ The taint vocabulary: the named kinds of untrusted input, the named categories o
 - **Example:** A state `attribute-name` tracking `href` → `attribute-name:hre` after reading `hre` since entry.
 - **Source:** `TokenizerLanguage.kt` `TokenizerState`
 
+### Start State
+- **Definition:** The untracked Tokenizer state in which reading begins.
+- **Example:** `start: text` → reading begins in `text`.
+- **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `start`
+
+### Target States
+- **Definition:** The nonempty set of untracked Tokenizer states that identify the position a Tokenizer language recognizes.
+- **Example:** `targets: [text]` → the language recognizes the position when it reaches `text`.
+- **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `targets`
+
+### Rule
+- **Definition:** A transition that selects a destination for a byte class and may require a complete word.
+- **Example:** `{chars: "<", next: tag}` → reading `<` selects `tag`.
+- **Source:** `TokenizerDecl.kt` `RuleDecl`
+
+### Word Set
+- **Definition:** A named list of words that a tracked Tokenizer state recognizes after ASCII case folding.
+- **Example:** `words: {attributes: [href]}` → the Word Set `attributes` includes `href`.
+- **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `words`, `StateDecl` field `track`
+
+## HTML output
+
 ### Output context
-- **Definition:** The place in an HTML document a value is written into, as far as an encoding sanitizer depends on it: element content, a double-quoted, a single-quoted or an unquoted attribute value; a Tokenizer state lies in at most one, and a sanitizers result element may list the ones where it neutralizes its Vulnerability type entries.
+- **Definition:** An HTML position in which a result sanitizer applies.
 - **Example:** `contexts: {attribute-double: [value-double]}` → a value written at state `value-double` lies in a double-quoted attribute value; `contexts: [element]` on `strip_tags` → its result is neutralized for `xss` only in element content.
 - **Source:** `OutputContext.kt` `OutputContext`; `TokenizerLanguage.kt` `context`; `SanitizerDecl.kt` `contexts`
+
+| Member | Definition | Reference | Literature | Tools |
+|--------|------------|-----------|------------|-------|
+| `ELEMENT` | The value appears in element content. | none | none | none |
+| `ATTRIBUTE_DOUBLE` | The value appears in a double-quoted attribute. | none | none | none |
+| `ATTRIBUTE_SINGLE` | The value appears in a single-quoted attribute. | none | none | none |
+| `ATTRIBUTE_UNQUOTED` | The value appears in an unquoted attribute. | none | none | none |
