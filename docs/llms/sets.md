@@ -16,7 +16,7 @@ set.entries.single().body.returns
 ## API
 
 - **`ResourceOpener.open(path: String): InputStream?`** — `fun interface`; the caller's storage. Path is relative to the set root; null when absent.
-- **`DocumentSetLoader.load(open: ResourceOpener, context: Vocabulary = Vocabulary.EMPTY, mapping: VocabularyMapping? = null): DocumentSet`** — Reads `index.txt`, then `vocabulary.yaml` and `policy.yaml` when present, then every listed document in manifest order. Raises `DocumentSetException` (manifest or listed document absent, path listed twice, listed document malformed — the decode failure is the cause), `VocabularyException` (conflicting redeclaration, undeclared reference naming the document, undeclared mapping target, unlisted mapped name), `IllegalArgumentException` (malformed vocabulary, policy, or mapping document).
+- **`DocumentSetLoader.load(open: ResourceOpener, context: Vocabulary = Vocabulary.EMPTY, mapping: VocabularyMapping? = null): DocumentSet`** — Loads the [set files](loaders.md#gotchas). Missing or invalid manifests and listed documents raise `DocumentSetException`. Vocabulary conflicts and unresolved names raise `VocabularyException`. Malformed provenance, vocabulary or policy raises `IllegalArgumentException`. Decode mappings separately with `VocabularyMappingLoader.load`.
 - **`DocumentSetLoader.MANIFEST`**, **`VOCABULARY`**, **`POLICY`**, **`PROVENANCE`** — The four fixed file names, directly under the root.
 - **`DocumentSet(vocabulary: Vocabulary, policy: List<PolicyRow>, documents: List<Document>, provenance: SetProvenance? = null)`** — `vocabulary` is what this set contributed (empty for a mapped set); `entries` flattens the documents in order; `provenance` is null when `provenance.yaml` is absent.
 - `provenance.yaml` decodes `producer:` and `verification:` inside the set load. Raises `IllegalArgumentException` on a stray key, a missing field, a blank producer, or a kind other than `generated`/`manual`.
@@ -24,8 +24,10 @@ set.entries.single().body.returns
 - **`Verification`** — `GENERATED`, `MANUAL`.
 - **`Precedence(order: List<Verification>)`** — Orders all kinds from highest to lowest. `DEFAULT` ranks manual above generated. A missing or repeated kind raises `IllegalArgumentException`.
 - **`Precedence.rank(kind: Verification): Int`** — Returns the zero-based position, with 0 highest.
+- **`Precedence.compare(a: Verification, b: Verification): Int`** — Returns a positive number when `a` ranks higher, zero on ties and a negative number when `b` ranks higher.
 - **`Document(path: String, entries: List<ModelEntry>)`** — One listed document.
 - **`VocabularyMappingLoader.load(input: InputStream): VocabularyMapping`** — Decodes two maps, `vulnTypes:` and `sourceKinds:`, source name to target name or the literal `ignore` (`VocabularyMappingLoader.IGNORE`).
+- **`VocabularyMapping(vulnTypes: Map<VulnTypeId, VulnTypeId?>, sourceKinds: Map<SourceKindId, SourceKindId?>)`** — Maps Vulnerability type and Source kind names. A null target in the constructed object discards a name.
 - **`VocabularyMapping.vulnType(source: VulnTypeId): VulnTypeId?`** — Returns the target Vulnerability type or null for discard. An unlisted name raises `VocabularyException`.
 - **`VocabularyMapping.sourceKind(source: SourceKindId): SourceKindId?`** — Returns the target Source kind or null for discard. An unlisted name raises `VocabularyException`.
 - **`VocabularyMapping.apply(entry: ModelEntry): ModelEntry?`** — Translates sources, sinks, and sanitizers; null when an entry without a signature loses its last section.

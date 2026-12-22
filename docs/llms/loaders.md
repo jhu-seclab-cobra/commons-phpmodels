@@ -31,4 +31,4 @@ set.entries.single().body.returns
 - Decode is strict: an unknown or stray key anywhere raises `IllegalArgumentException`.
 - `VocabularyException` and `DocumentSetException` extend `IllegalArgumentException`; one catch covers all.
 - Every stream the opener yields is closed by the set load; the mapping loader consumes its stream without closing it.
-- Load order inside a set: provenance, vocabulary, policy, then model documents in manifest order; every entry is verified against the accumulated vocabulary.
+- After the manifest and optional provenance, an unmapped load reads optional vocabulary and policy documents. A mapped load skips the vocabulary document and translates policy rows and entries. Both read listed documents in manifest order.

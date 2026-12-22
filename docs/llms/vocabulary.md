@@ -31,6 +31,8 @@ vocabulary.requireSourceKind("remote")
 - **`TokenizerLanguage`** — Exposes `start: TokenizerState`, `targets: Set<TokenizerState>` and `states: Set<TokenizerState>`. Equality compares declarations.
 - **`TokenizerLanguage.step(state: TokenizerState, byte: Int): TokenizerState`** — Reads one byte. A byte outside 0..255 or a state outside `states` raises `IllegalArgumentException`.
 - **`TokenizerLanguage.run(state: TokenizerState, text: String): TokenizerState`** — Reads one byte per Latin-1 character. A character above U+00FF or a state outside `states` raises `IllegalArgumentException`.
+- **`TokenizerLanguage.context(state: TokenizerState): OutputContext?`** — Returns the Output context assigned to the state name or null.
+- **`OutputContext.of(id: String): OutputContext`** — Accepts `element`, `attribute-double`, `attribute-single` and `attribute-unquoted`. Other names raise `IllegalArgumentException`.
 - **`TokenizerState`** — A state obtained from a language, with `name: String`; consumers cannot construct it.
 - **`PolicyRow(sourceKind: SourceKindId, enables: Set<VulnTypeId>)`** — One policy statement.
 - **`TaintPolicy(rows: List<PolicyRow>)`** — The folded Source kind → Vulnerability type entries matrix; rows sharing a Source kind accumulate by union.
@@ -38,7 +40,8 @@ vocabulary.requireSourceKind("remote")
 
 ## Configuration
 
-- Vocabulary document: two sections `vulnTypes` and `sourceKinds`, each a list of `{name, description}` entries; a Vulnerability type may add `tokenizer: {start, targets, words, states}`. Each state carries ordered `rules: [{chars, next, ifWord}]`, optional `otherwise` and optional `track`.
+- Declare `vulnTypes` and `sourceKinds` as lists of entries with `name` and `description`. A Vulnerability type may add `tokenizer` with required `start`, `targets` and `states`, optional `words` and optional `contexts` mapping Output context names to untracked states. Each state belongs to at most one context.
+- A state may specify ordered `rules` with `chars`, `next` and optional `ifWord`, a fallback `otherwise` and a Word Set to `track`.
 - Policy document: a list of `{sourceKind, enables}` rows.
 
 ## Gotchas
