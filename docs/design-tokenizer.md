@@ -103,3 +103,7 @@ val isTarget = destination in language.targets
 ```
 
 `set` is the result of `DocumentSetLoader.load`; `type` is a declared `VulnTypeId`.
+
+## Open Gaps
+
+- **Declared names.** The model says “A state, word set and track name is lowercase words joined by hyphens.” `TokenizerDecl.kt:5,55-56` checks state and word set keys against `[a-z][a-z0-9-]*`, which admits `a1`. Which spellings should the declaration accept?

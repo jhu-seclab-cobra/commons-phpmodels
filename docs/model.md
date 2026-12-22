@@ -41,7 +41,7 @@ Vocabulary Mapping: [model-sets.md](model-sets.md).
     classifications; its join: [model-conditions.md](model-conditions.md).
   - *propagation* — a set of declared flows, each from one input port to a different port of the same call. Declaring *returns* asserts
     the flow set exhaustively: absent propagation means no flow. A flow into *return* marked `unchanged: true` states that the call
-    returns the value at its from-port itself, an argument or the receiver, not a new value that the flow reaches.
+    returns the source value itself, whether it comes from an argument, the receiver or a callback result.
   - *callbacks* — the immediate callback declarations. Each declaration selects a callable argument and a supply of its input values;
     absence declares no immediate invocation.
   - *effects* — the optional effects assertion. For the subject and inputs of a unit, `effects: []` asserts that after parameter reception
@@ -146,8 +146,8 @@ model, driven by the declarations defined here.
   load failure.
 - The receiver port *this* exists only in a call to a method subject: a
   model for any other subject naming it, in any section, is a load failure.
-- A propagation's from-port is an input port; its to-port is any different
-  port. *return* as a from-port, from equals to, and an `unchanged` flow to another port are load failures.
+- A Propagation starts at an argument, the receiver or a callback result and ends at a different Port of the same call.
+  Neither Port can be *callee*. An `unchanged` flow must end at *return*. Violations cause load failure.
 - A sinks section is nonempty. Each element pairs one Port with one Vulnerability type. A function or method admits only argument sinks.
   The dynamic invocation operation admits only unconditional callee sinks. Declaration subjects exclude the callee Port.
 - A callbacks section requires returns, is non-empty when declared, and is admitted only for callable subjects. Its declarations are replaced with the whole Value unit and unioned when candidate units join.
