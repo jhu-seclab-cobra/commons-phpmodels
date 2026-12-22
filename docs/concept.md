@@ -80,7 +80,7 @@ vocabulary mapping (consumer-supplied) ── translates a set's names ───
   constant, predefined variable — spelled with PHP's own static-reference
   grammar; the additional dynamic invocation operation admits only unconditional callee sinks. The entry key names the
   kind, the spelling encodes identity only.
-- Relationships: identified by one Model per Condition.
+- Relationships: Each document contains at most one Model per Matching Subject and Condition pair, including an absent Condition.
 
 **[Signature](glossary/glossary-models.md#signature)** — Role: Supplies declaration information without inferring analysis behavior.
 - Scope: a signature-only entry is a complete entry — it states "this
@@ -88,7 +88,7 @@ vocabulary mapping (consumer-supplied) ── translates a set's names ───
 - Relationships: one Section of a Model; describes the Matching Subject.
 
 **[Condition](glossary/glossary-models.md#condition)** — Role: Selects the calls to which a Model applies.
-- Scope: scalar equality at constrained argument positions; omitted positions use declared scalar defaults in alternatives matching. The consumer decides how to use undecidable outcomes.
+- Scope: A Condition tests scalar equality or a [Caseless prefix](glossary/glossary-models.md#caseless-prefix). Only alternatives matching uses declared scalar defaults for omitted constrained positions. The consumer decides how to use undecidable outcomes.
 - Relationships: attaches to a Model entry; an entry without one is the
   subject's unconditional statement; several entries for one subject are
   alternatives.
@@ -107,8 +107,7 @@ vocabulary mapping (consumer-supplied) ── translates a set's names ───
 - Scope: any Source kind or Vulnerability type named anywhere else must be declared here
   first. A second declaration of a name is admitted only when identical to
   the first: two sets can restate a shared name, never silently disagree.
-- Relationships: referenced by every Model and by the Policy; accumulated
-  across Document Set instances by the consumer that loads them in sequence.
+- Relationships: Policy rows and Models that name a Source kind or Vulnerability type refer to the Vocabulary. Consumers accumulate declarations across Document Set instances.
 
 **[Policy](glossary/glossary-vocabulary.md#policy)** — Role: Relates source categories to sink sensitivities.
 - Scope: one matrix per analysis.
@@ -153,9 +152,7 @@ Producers supply a Document Set to the loader and consumers receive validated en
 - **Typical — add a sink.** A rule author declares one model naming the
   function, with a sinks section listing the dangerous argument port under a
   declared Vulnerability type. No code change in any consumer.
-- **Boundary — malformed spelling.** An entry spelling a method subject with
-  two `::` separators, or a property without its `$`, fails the decode with
-  the entry named. The closed grammar admits no guess.
+- **Boundary — malformed spelling.** A method spelling with two `::` separators or a property spelling missing `$` fails decoding. `DocumentSetLoader` reports the document path.
 - **Interaction — Generated Layer.** A stub-extraction producer emits
   signature-only entries for tens of thousands of builtin declarations; the
   decode-and-validate path a consumer uses at runtime validates them at the producer's build.
@@ -165,8 +162,7 @@ Producers supply a Document Set to the loader and consumers receive validated en
   attack (`sqli`, `xss`, `cmdi`) mounts the set with a Vocabulary Mapping.
   The set's entries arrive in the consumer's names; a new upstream medium
   absent from the mapping fails the load instead of vanishing.
-- **Boundary — conflicting redeclaration.** Two sets both declare `sqli`;
-  one describes it differently. The load fails naming the set and the name.
+- **Boundary — conflicting redeclaration.** Two sets declare `sqli` with different descriptions. The error identifies the conflicting name and both declarations.
 
 Domain semantics: [model.md](model.md), [model-declarations.md](model-declarations.md),
 [model-conditions.md](model-conditions.md), [model-sets.md](model-sets.md). Software structure: [design.md](design.md).

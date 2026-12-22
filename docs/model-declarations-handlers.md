@@ -10,8 +10,8 @@ A class Signature supplies [HandlerTable](glossary/glossary-handlers.md#handlert
 
 | From | To | Cardinality | Meaning |
 |------|----|-------------|---------|
-| Signature | HandlerTable | 1:N | Possible effective native tables |
-| HandlerFact | HandlerTarget | 1:N | Possible native targets of a present fact |
+| Signature | HandlerTable | 1:0..N | A class can omit all tables when coverage is unknown |
+| HandlerFact | HandlerTarget | 1:0..N | An absent fact has no targets and a present fact has at least one |
 
 ## Invariants
 

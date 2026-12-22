@@ -68,5 +68,5 @@ int(32)
 int(16)
 ```
 
-A Condition requiring the second argument to be false holds for the omitted default of either call with that declaration; an unknown supplied second argument remains undecidable.
+For a Condition requiring a false second argument, alternatives matching uses the declared default `false` for both `flag('x')` and `md5('x')`. A supplied unknown second argument remains undecidable. Scalar matching fails when the argument list is shorter than the pattern.
 See the [Condition design](design-conditions.md) for the matching interface.

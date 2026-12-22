@@ -81,7 +81,7 @@ Value placement: the four fixed file names are constants on `DocumentSetLoader` 
 
 **Responsibility:** Decode one mapping document.
 
-**Methods:** `fun load(input: InputStream): VocabularyMapping`. Document shape: two maps, `vulnTypes:` and `sourceKinds:`, source name to target name; the literal target `ignore` marks a discarded name. Unknown keys and a `null` value fail the decode. A source name may not be `ignore`. `const val IGNORE = "ignore"` — the discard literal.
+**Methods:** `fun load(input: InputStream): VocabularyMapping` requires both maps, `vulnTypes` and `sourceKinds`. Unknown fields and null targets fail decoding. The discard target `ignore` (`VocabularyMappingLoader.IGNORE`) is case-insensitive and cannot be a source name.
 
 ### DocumentSetLoader
 
@@ -102,7 +102,7 @@ Value placement: the four fixed file names are constants on `DocumentSetLoader` 
 ## Exception / Error Types
 
 - `DocumentSetException(path, detail, cause?)` extends `IllegalArgumentException` — manifest absent, listed document absent, duplicate manifest line, listed document malformed (the format failure is the cause); message and `path` name the document.
-- `VocabularyException` — conflicting redeclaration (names the name and both declarations), undeclared reference in a listed document (names the name and the document), unmapped name (names the name and the set), mapping target undeclared (names the target).
+- `VocabularyException` identifies conflicting declarations, an undeclared entry reference with its document path, an unmapped name or an undeclared mapping target. The caller identifies the set.
 
 Domain semantics: [model-sets.md](model-sets.md). The entry form: [design-entries.md](design-entries.md).
 

@@ -21,10 +21,7 @@ Vocabulary Mapping: [design-sets.md](design-sets.md).
 - **Relationships:** `Vocabulary` contains the declarations;
   `TaintPolicy` is built from `PolicyRow`s; the three loaders decode
   through `ModelYaml`. All arrows one-way into the data types.
-- **Exceptions:** `VocabularyException` extends `IllegalArgumentException`,
-  raised on undeclared or duplicate vocabulary references;
-  `IllegalArgumentException` from `init` blocks and creators on every other
-  format violation.
+- **Exceptions:** Duplicate names within a Vocabulary section raise `VocabularyException`. `ModelLoader` rejects duplicate entry keys and `DocumentSetLoader` reports the failure as `DocumentSetException`. See [load errors](#exception--error-types).
 - **Dependency roles:** Data holders: all model types. Decoder: `ModelYaml`.
   Single-document loaders: `VocabularyLoader`, `PolicyLoader`,
   `ModelLoader`, composed by `DocumentSetLoader`

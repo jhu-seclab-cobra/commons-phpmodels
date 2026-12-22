@@ -65,11 +65,7 @@ describable kind, holding exactly the fields
   keeps `name` as written ([impl.md](impl.md)). A missing final status
   decodes as null; omitted handlers decode as empty. Table alternatives and
   their validation: [Handler Facts](design-declarations-handlers.md).
-  **Validation (`init`):** `parent`, when present, and every interface name
-  non-blank; `name`, when present, passes `ClassSubject(name)` without
-  stripping a leading separator; the class aliases distinct and present only
-  with a `name`. A violation raises `IllegalArgumentException`. The semantic
-  constraints follow [model-declarations.md](model-declarations.md#invariants).
+  **Validation (`init`):** Every interface name and any supplied `parent` must be nonblank. A supplied `name` must pass `ClassSubject(name)` without stripping a leading namespace separator. Aliases must be distinct and require `name`. A violation raises `IllegalArgumentException`. See [class name and alias invariants](model-declarations-class-names.md#invariants).
 - `TypedSignature` — `type: DeclaredType`, `value: String?` (constant,
   class constant; the spelled literal, null when the source states none)
 - `PropertySignature` — `type: DeclaredType`, `visibility: Visibility`,
@@ -121,14 +117,11 @@ spelling is `int`. Only a variadic parameter may declare `namedExtras`.
 A non-null `default` must spell a PHP scalar literal on an optional,
 nonvariadic parameter. Violations raise `IllegalArgumentException`.
 
-`default` is the default the stub declares when it is a scalar literal:
-`true`, `false` or `null`, a decimal integer or float, or a quoted string
-without an escape. It is absent for a parameter without a default and for a
-default of any other form (a constant, an expression, an array).
+`default` accepts ASCII case variants of `true`, `false` and `null`, a decimal integer fitting `Long`, a decimal with digits on both sides of the point, or a string enclosed in matching single or double quotes with no backslash. Numbers may start with a minus sign. Omit unsupported defaults.
 `defaultValue: IPrimitiveVal?` is the scalar `default` spells. The YAML form
 is `default: 'false'`, the spelled literal as text.
 
-A builtin variadic parameter carries `namedExtras: NamedExtras?`, one of REJECT(k) (named extras are refused at reception position k), FORWARD (they reach a target callable) or null (not extracted). The extractor reads the value from the builtin's argument parsing in php-src.
+A variadic parameter may declare `namedExtras` as `NamedExtras.Reject(position)` to refuse extra names at that position or `NamedExtras.Forward` to forward them to a target callable. A null value means the extractor supplied no policy.
 
 ### NamedExtras
 
@@ -154,11 +147,7 @@ function the validation and every derived member call.
   declaration: one set per alternative, holding the single types it
   intersects; a keyword lowercased, a class name folded and stripped of
   its leading namespace slash. `?T` reads as `[{t}, {null}]`.
-- `fun toReturnKind(): ReturnKind` — the classification derivation: each
-  alternative by the table in [model-declarations.md](model-declarations.md),
-  joined with `ReturnKind.join`; it runs where the consumer materializes the
-  Value unit and is never written into a file that carries a
-  signature.
+- `fun toReturnKind(): ReturnKind` joins the [alternative classifications](model-declarations.md#return-classification). The decoder uses the result for [Signature completion](model-declarations.md#invariants) when a callable entry declares propagation or callbacks.
 - `val isVoid: Boolean` — true when the declaration is the `void` keyword.
 
 Decodes from the bare scalar ([impl.md](impl.md)). The keyword-type set and

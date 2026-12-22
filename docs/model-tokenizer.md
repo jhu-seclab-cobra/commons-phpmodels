@@ -15,16 +15,16 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
   carries the lowercased prefix of a word spelled since the state was
   entered; each prefix is its own state, written `name:prefix`. Identity is
   the state name.
-- **Start State** — The state a text begins in.
-- **Target States** — The states at which a value written into the text lands
+- **[Start State](glossary/glossary-vocabulary.md#start-state)** — The state a text begins in.
+- **[Target States](glossary/glossary-vocabulary.md#target-states)** — The states at which a value written into the text lands
   in the position the vulnerability type attacks. A language declares one or
   more; a language whose attacked position is reached through several quoting
   forms has one target state per form.
-- **Rule** — A byte class and a next state, optionally conditioned on a
+- **[Rule](glossary/glossary-vocabulary.md#rule)** — A byte class and a next state, optionally conditioned on a
   complete word. A state holds an ordered list of rules and an optional
   *otherwise* state for a byte no rule matches; absent *otherwise*, an
   unmatched byte keeps the state.
-- **Word Set** — A named list of words a tracked state matches, ignoring
+- **[Word Set](glossary/glossary-vocabulary.md#word-set)** — A named list of words a tracked state matches, ignoring
   ASCII case. A rule marked *if-word* applies only while the spelling since
   entry is a whole word of the set.
 - **[Output context](glossary/glossary-vocabulary.md#output-context)** — The

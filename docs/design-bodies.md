@@ -136,14 +136,8 @@ flow into `Port.Return`; a declared section other than `throws` and
 
 ### ValueUnit
 
-**Responsibility:** The Value unit a lookup serves: the set of Return Classification values (`returns: Set<ReturnKind>`, never empty), the exhaustive
-propagation set, `characters: CharacterBound?`, `callbacks: List<CallbackInvocation>` (empty by default), and `effects: List<Nothing>?` (null by default). A body declares one
-classification, so `ValueUnit(returns: ReturnKind, ...)` builds the unit of
-that one kind; the set grows only through `join`. An absent propagation
-section in the declaring body becomes the empty list — no flow, not unknown
-flow; an absent characters section stays null — no bound. The immutable
-Value unit carries the effects assertion from the body that declares it;
-an absent effects section stays null — no assertion.
+**Responsibility:** A body supplies one Return Classification through the single-kind constructor. The primary constructor accepts a nonempty set of classifications.
+`ModelBody.valueUnit()` converts absent flows and callbacks to empty lists and preserves nullable character bounds and effects. Keep the supplied collections unchanged after construction.
 
 **Validation (`init`):** the classification set is non-empty.
 

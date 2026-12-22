@@ -25,10 +25,7 @@ Vocabulary, Policy, Source kind, Vulnerability type: [model.md](model.md).
   relative to it. A path that resolves to nothing is a load failure. A
   comment line or blank line is not an entry.
 - **Vocabulary accumulated by the consumer** — The union of declarations from unmapped sets loaded so far. The [validation rules](#invariants) distinguish mapped and unmapped sets.
-- **Repeated declaration** — A set declaring a name the accumulated vocabulary
-  already holds. Admitted when the declaration is identical to the one in
-  force; otherwise a load failure naming the set and the name. The set in
-  force never changes on admission.
+- **Repeated declaration** — A conflicting declaration fails with the name and both declarations. Repeating an identical declaration leaves the accumulated Vocabulary unchanged.
 - **[Vocabulary Mapping](glossary/glossary-sets.md#vocabulary-mapping)** — Adapts a set's references to the consumer Vocabulary, one relation per axis:
   Vulnerability type to Vulnerability type, Source kind to Source kind.
   Each source name is mapped to one declared target name or marked

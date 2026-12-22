@@ -20,11 +20,11 @@
 | [design-subjects.md](design-subjects.md) | Subject kinds, ports, and the propagation pair. |
 | [design-tokenizer.md](design-tokenizer.md) | Tokenizer language types, validation and transition table. |
 | [design.md](design.md) | Vocabulary, policy, decoder, loaders. |
-| [spec-conditions.md](spec-conditions.md) | Spec conditions reference |
-| [spec-declared-types.md](spec-declared-types.md) | Spec declared types reference |
+| [spec-conditions.md](spec-conditions.md) | Condition matching for scalar arguments and alternatives |
+| [spec-declared-types.md](spec-declared-types.md) | Declared Type parsing and Return Classification |
 | [spec-tokenizer.md](spec-tokenizer.md) | Tokenizer transition table construction and cost. |
 | [impl.md](impl.md) | Jackson YAML decoding APIs and their version-dependent defaults. |
-| [glossary/index.md](glossary/index.md) | Glossary/index reference |
+| [glossary/index.md](glossary/index.md) | Glossary entries and imported terms |
 | [llms.txt](llms.txt) | Agent documentation index in llmstxt.org format, routing to llms/. |
-| [llms/index.md](llms/index.md) | Llms/index reference |
-| [references.bib](references.bib) | References reference |
+| [llms/index.md](llms/index.md) | Usage guides and API examples |
+| [references.bib](references.bib) | Software and PHP manual citations |

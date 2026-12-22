@@ -32,9 +32,7 @@ fixes what a condition *is* and what one match *answers*.
 
 ### ArgPattern
 
-**Responsibility:** One decoded `when:` condition: the expected value per
-argument position. Value identity: two entries with equal patterns state
-alternatives of the same key, so equality and hash cover the list.
+**Responsibility:** `ArgPattern` represents one decoded Condition. Equality and hashing include both `expected` and `caselessPrefixes`. A document may contain each Matching Subject and Condition pair at most once.
 
 **State/Fields:**
 - `val expected: List<IPrimitiveVal?>` — position `i` holds the scalar

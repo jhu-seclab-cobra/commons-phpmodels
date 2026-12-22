@@ -14,7 +14,7 @@ The raw spelling is retained independently of this derived representation.
 4. Without a union, read one single type or a bare intersection.
 5. Within a union, require every intersection to be parenthesized and every single type to be ungrouped.
 6. Split an intersection at its separators, validate each member as a class name, and reject keyword types.
-7. For each single type, accept a keyword or a valid class-name spelling; fold ASCII case and remove a leading namespace separator from class names; reject a namespace-qualified keyword.
+7. Accept a keyword or a valid class name for each single type. Fold ASCII letters and remove one leading namespace separator from class names. Reject a name such as `\int` that becomes a keyword after stripping the separator. A name such as `N\int` remains a class name.
 8. Reject a union containing mixed, void or never as a member.
 9. To derive Return Classification, classify each alternative by the model table and join classifications: equal categories remain equal and differing categories give any.
 

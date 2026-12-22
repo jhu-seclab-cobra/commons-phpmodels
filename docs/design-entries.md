@@ -57,9 +57,7 @@ key ([impl.md](impl.md)); the creator completes them into the body.
   production site requires a callable subject.
 - `signature` subtype matches the subject kind
   ([design-declarations.md](design-declarations.md)).
-- For a `ClassSignature`, `ModelEntry.init` calls `validateClassNames()` to
-  enforce the class-name constraints in
-  [model-declarations.md](model-declarations.md#invariants).
+- For a class Signature, `validateClassNames()` enforces the [class name and alias invariants](model-declarations-class-names.md#invariants).
 - A `CallableSignature` imposes the [arity, write direction and result constraints](design-declarations.md#signatureinfo-sealed) on the entry.
 - During YAML decoding, explicit `returns` beside a `CallableSignature` is rejected; a propagation or callbacks section beside a callable signature is completed
   into the Value unit with the derived classification before body
@@ -85,13 +83,7 @@ propagation or callbacks is present ([impl.md](impl.md)).
 
 ### SectionFields (internal)
 
-**Responsibility:** The nine section fields as they decode flat beside
-`subject`: `returns`, `propagation`, `characters`, `sources`, `sinks`,
-`sanitizers`, `throws`, `callbacks`, `effects`, all optional. The flat
-sections include the optional effects assertion: `effects` arrives as the
-raw node, so omission (no node) and an explicitly empty sequence remain
-distinct through serialization; an explicit null, a nonempty sequence or
-any other value is rejected at this decoding boundary.
+**Responsibility:** `SectionFields` collects the [body fields](design-bodies.md#modelbody) beside `subject`. It retains `effects` as a raw node to distinguish omission from an empty sequence and reject all other values.
 `fun complete(returns: ReturnKind?): ModelBody` builds the body after the
 creator's returns completion, with an omitted effects section as no
 assertion and `effects: []` as the assertion. A throwing any-setter

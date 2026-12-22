@@ -30,7 +30,7 @@
 
 - [@jackson] `enum class Verification` decodes from the lowercase scalars `generated`/`manual` through `ACCEPT_CASE_INSENSITIVE_ENUMS`, the same path as `ReturnKind`; `ProvenanceLoaderTest` pins that `reviewed` fails.
 
-- [@jackson] Mapping keys keep their scalar text: `no:` and `017:` decode as the strings `"no"` and `"017"`, so the YAML 1.1 boolean/octal readings that affect guard values never touch a name key.
+- [@jackson] Mapping keys such as `no:` and `017:` retain their text even when the corresponding Condition scalars decode as a boolean or an integer.
 
 - [@jackson] `ModelYaml.decode` reads the stream to its end and does not close it; `DocumentSetLoader` opens every stream through `use` so the opener's resources are released regardless of the decode outcome.
 
@@ -63,11 +63,11 @@
 - Malformed port string (creator throws `IllegalArgumentException`); Rejected at decode; `ValueInstantiationException`.
 - Synonym port-pair spellings; All four spellings (`from`/`input`/`to`/`output`) as nullable creator parameters; a require-exactly-one check per side; `ValueInstantiationException` on a doubled or missing side.
 - `@JsonAlias` for the synonym pair; Unusable: a mapping naming both spellings decodes silently, later key overwriting the earlier; the invalid form is not rejected by that external API.
-- A `JsonNode` creator parameter preserves the scalar shape for conditions and checks. The reader accepts boolean, integral, floating-point, null and text nodes. A mapping or sequence causes `ValueInstantiationException` during binding.
+- A `JsonNode` creator parameter preserves scalar types for Conditions and checks. The scalar reader rejects mappings and sequences. The Condition decoder reads a [Caseless prefix](design-conditions.md#argpattern) mapping before scalar conversion.
 - Non-null `JsonNode` creator parameter (`ArgumentCheck.accepts`); An explicit YAML `null` arrives as a `NullNode` and reads as the null scalar; an absent key fails as a missing creator parameter (`ArgumentCheckTest`); `MismatchedInputException`.
 - For integral nodes, `canConvertToLong()` guards `longValue()` against truncation. Wider integers follow the floating-point path through `doubleValue()`, which can lose precision.
 - Optional `when` field (`@JsonProperty("when")`, nullable `ArgPattern`) on the entry creator; Decodes a sequence when present, stays null when absent.
-- `ArgPattern` `init` failure (empty sequence, all wildcards, nested sequence or mapping element); Rejected at decode; `ValueInstantiationException`.
+- `ArgPattern` rejects empty or unconstrained patterns and invalid prefix positions. Its decoder rejects nested sequences and mappings other than a single textual `caselessPrefix` field. These failures surface as `ValueInstantiationException` during binding.
 - Sealed interface + `@JsonTypeInfo(Id.NAME, As.WRAPPER_OBJECT)` + `@JsonSubTypes`; One-key mapping (`function: strlen`) routes the wrapper key to the named subtype's delegating string creator.
 - Unknown wrapper key (`trait: foo`); Rejected; `InvalidTypeIdException`.
 - `@JsonTypeInfo(use = Id.NONE)` on a sealed subtype of the wrapper-routed interface; A position typed by the subtype (`Set<ClassSubject>`) decodes the bare scalar through the subtype's delegating creator; a position typed by the interface keeps the wrapper routing.

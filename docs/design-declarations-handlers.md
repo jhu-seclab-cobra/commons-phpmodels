@@ -5,7 +5,7 @@ Meanings: [Effective Handler Facts](model-declarations-handlers.md).
 
 ## Design Overview
 
-- **Classes:** public immutable `HandlerTable`, `HandlerFact`, `HandlerTarget`.
+- **Classes:** The public data classes `HandlerTable`, `HandlerFact` and `HandlerTarget` expose read-only collections. Keep the supplied collections unchanged after construction.
 - **Enums:** public `HandlerSlot`, `HandlerRequest`, `StringDispatch`.
 - **Relationships:** the signature holds table alternatives; a table holds facts;
   a present fact holds targets with their own result kinds and dispatch.

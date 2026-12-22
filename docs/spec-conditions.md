@@ -29,9 +29,9 @@ Every scan visits a finite pattern or finite supplied set; the number of unvisit
 
 ## Complexity
 
-Let p be the pattern length, c its constrained-position count, a the sum of alternative counts at those positions, and k the sum of known prefix counts at the Caseless prefix positions.
-Ignoring scalar-content comparison costs, scalar matching takes O(p) time and O(c) temporary space; alternatives matching takes O(p + a + k) time and O(c) temporary space.
-String equality and a Caseless prefix test additionally read the compared string contents.
+Let p count pattern positions, c constrained positions and a the total number of supplied alternatives at constrained positions.
+At a Caseless prefix position, each unknown alternative reads the entire set of known prefixes. Let q count those reads of individual prefixes, including repeated reads, and m the maximum number of prefixes read for one alternative, or zero if none are read.
+With constant-time indexed reads and expected constant-time map lookups, scalar matching takes O(p) time and O(c) temporary space. Alternatives matching takes O(p + a + q) time and O(c + m) temporary space. These bounds exclude the cost of reading and comparing string contents.
 
 ## Examples
 

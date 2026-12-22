@@ -73,11 +73,7 @@ that kind's creator under [Jackson subtype binding](impl.md#design-specific).
 - `VariableSubject(name)` — `variable:`, sensitive; spelled `$name`, stored
   without the `$`.
 
-**Validation:** blank identity fields are rejected in `init`, and so is any
-spelling-grammar character in an identity field (`::`, `$`, a leading `\`)
-and any whitespace character — no PHP identifier contains whitespace, and a
-block-scalar spelling would otherwise smuggle its trailing newline into the
-identity.
+**Validation:** Identity fields must be nonempty and contain no ASCII whitespace, `::`, `$` or leading namespace separator.
 The base-class invariant covers both construction paths, so a directly
 constructed subject and a parsed spelling always agree on one identity.
 
@@ -126,10 +122,7 @@ creator — takes the synonym spellings `from`/`input` and `to`/`output` as
 four nullable parameters and resolves each side; a Jackson alias would let
 a pair naming both spellings decode silently ([impl.md](impl.md)).
 
-`unchanged: Boolean` (default false, a third constructor and factory
-parameter) states that the call returns the value at `from` itself; it is part
-of the equality, so a joined unit holds the plain and the unchanged flow of
-one port as two flows.
+`unchanged: Boolean` is the third private constructor parameter and the fifth factory parameter. It defaults to false in the factory. When true, the result is the value at `from` itself. Equality includes this flag, so a join retains both flows if they differ only in `unchanged`.
 
 **Validation:** exactly one spelling per side (factory); `to != from`
 (`init`); `unchanged` only with `to == Port.Return` (`init`).

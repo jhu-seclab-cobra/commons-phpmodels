@@ -37,9 +37,7 @@ declaration kind, with no nesting of one declaration inside another.
     Return Classification.
   - *property* — declared type, visibility, static.
   - *predefined variable* — no signature; superglobals are hand-declared.
-- **Parameter** — One declared parameter: name, declared type, optional,
-  by-reference, variadic. Position is list order; position 0 is the first
-  declared parameter.
+- **Parameter** — A parameter has a name, input [Declared Type](glossary/glossary-declarations.md#declared-type) and optional, by-reference and variadic flags. List order gives position, starting at zero. A scalar default belongs to an optional nonvariadic parameter. A by-reference parameter may state an integer output independently of its input and the call result.
 
 A variadic parameter may state that extra named arguments are rejected at a reception position, forwarded to another callable, or unestablished; the producer reads that policy from builtin argument parsing.
 
@@ -58,11 +56,7 @@ and unextracted behavior never assert rejection.
   is `T|null`, a single type is a union of one alternative. Spelled without
   whitespace, as PHP reflection prints it. Stored losslessly; the four-kind Return Classification is derived from it at
   load and never stored beside it.
-- **[Generated Layer](glossary/glossary-sets.md#generated-layer)** — The lowest configuration layer of a consumer: files
-  emitted by an extraction producer from upstream sources. Structurally
-  marked by provenance (directory and file header naming source and producer
-  version); never hand-edited — a correction is a higher-layer entry
-  overriding per (subject, condition, unit).
+- **[Generated Layer](glossary/glossary-sets.md#generated-layer)** — The lowest configuration layer contains extraction output. Published sets in this layer declare `generated` Verification in [Set Provenance](model-sets.md#entities). Producers may record further details in headers. Corrections override individual units in higher layers.
 
 ### Subject Kinds
 
@@ -88,12 +82,9 @@ are stripped before folding. Any other shape is a load failure.
 
 ### Return Classification
 
-Derived at load from the declared return type; never stored in a file that
-carries a signature. Each alternative classifies by the table; the type
-classifies as the join of its alternatives: the common classification when
-every alternative has it, otherwise any. `int|float` is num; `int|false` and
-`?string` are any. A consumer needing more than the join reads the
-alternatives of the declared type itself.
+A callable entry with a Signature omits explicit `returns`. Other entries in the same document may declare `returns`.
+[Signature completion](#invariants) uses the common classification of all alternatives, or any if they differ.
+For example, `int|float` is num, while `int|false` and `?string` are any.
 
 | Alternative | Classification |
 |-------------|----------------|
@@ -146,15 +137,8 @@ alternatives of the declared type itself.
   - Signature present, neither propagation nor callbacks → **no Value unit**. Existence is asserted; value flow stays at the
     consumer's conservative default in which every argument influences the result. Absence of a flow annotation in the upstream
     data is not purity, so a characters section here is a load failure: it has no returns to complete.
-  - Signature present, explicit `returns` → load failure: one fact, one source. A purity assertion (returns with an empty flow
-    set) is a hand-written statement and belongs in a higher layer without a signature.
-  - Signature present, effects declared → load failure. An effects assertion belongs to a hand-written function or method entry
-    with explicit returns and no signature. Before deriving returns, the entry creator checks the raw subject, signature and
-    explicit returns and rejects an inadmissible assertion.
-  - No signature (hand-written form) → explicit returns asserts the unit exhaustively; on a function or method subject it may carry
-    the effects assertion. At the section decoding boundary, omission and an explicitly empty sequence remain distinct through
-    serialization: an omitted effects section decodes to no assertion, `effects: []` to the assertion. An explicit null, a nonempty
-    sequence or any other value is invalid.
+  - A callable Signature excludes explicit `returns` in the same entry. Without a Signature, `returns` alone asserts no flow. This makes no [effects assertion](model.md#entities).
+  - Only a function or method entry with explicit `returns` and no Signature may declare `effects: []`. Omission leaves effects unspecified. See the [effects invariant](model.md#invariants) and [entry validation](design-entries.md#modelentry).
 
 
 ## Cross-Structure Contracts

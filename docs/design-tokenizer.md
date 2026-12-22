@@ -39,8 +39,7 @@ vulnerability type entry; no other public constructor exists.
 
 ### TokenizerState
 
-**Responsibility:** The interned name of one state. A value class over
-`String`; the constructor is internal, so a state comes only from a language.
+**Responsibility:** `TokenizerState` wraps a state name in a value class. Its constructor is internal. Public callers obtain states from a Tokenizer language.
 
 ### TokenizerDecl, StateDecl, RuleDecl
 
