@@ -2,6 +2,8 @@ package edu.jhu.cobra.commons.phpmodels
 
 import com.fasterxml.jackson.annotation.JsonCreator
 
+// Design: docs/design.md#vocabulary
+
 /**
  * Interned reference token for a declared vulnerability type. Replaces raw
  * strings past the load boundary, so a name mismatch cannot occur downstream.

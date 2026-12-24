@@ -7,6 +7,8 @@ import edu.jhu.cobra.commons.value.StrVal
 import edu.jhu.cobra.commons.value.Unsure
 import edu.jhu.cobra.commons.value.asciiFold
 
+// Design: docs/design-conditions.md#argpattern
+
 /**
  * One decoded `when:` condition of a model entry: per argument position the
  * scalar the argument must equal, the caseless prefix a string argument must

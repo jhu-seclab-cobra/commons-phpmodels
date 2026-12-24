@@ -2,6 +2,8 @@ package edu.jhu.cobra.commons.phpmodels
 
 import com.fasterxml.jackson.annotation.JsonCreator
 
+// Design: docs/design-bodies.md#sinkdecl-sanitizerdecl
+
 /**
  * The place in an HTML document a value is written into, as far as an encoding sanitizer depends on it: element
  * content, or an attribute value by its delimiter. A tokenizer state names at most one; a sanitizer element that lists

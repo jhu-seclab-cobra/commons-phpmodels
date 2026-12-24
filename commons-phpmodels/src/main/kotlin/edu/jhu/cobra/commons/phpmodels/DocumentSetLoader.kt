@@ -1,5 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
+// Design: docs/design-sets.md#documentsetloader
+
 /**
  * Loads one document set under the caller's accumulated vocabulary,
  * optionally through a [VocabularyMapping], in the order the model fixes

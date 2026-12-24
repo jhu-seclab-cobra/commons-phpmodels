@@ -1,5 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
+// Design: docs/design-tokenizer.md#tokenizerdecl-statedecl-ruledecl
+
 // A declared state, word-set and track name: lowercase words joined by hyphens. The colon is reserved
 // for the state names of a tracked word prefix ("name:href"), so no declared name can collide with one.
 private val NAME_PATTERN = Regex("[a-z][a-z0-9-]*")

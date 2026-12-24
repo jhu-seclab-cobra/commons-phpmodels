@@ -20,6 +20,8 @@ The type a vulnerability type's vocabulary entry holds. Semantics:
 
 ### TokenizerLanguage
 
+Code: `TokenizerLanguage.kt`
+
 **Responsibility:** The language as a consumer sees it: a start state, target
 states, every state, and the transition function over bytes and strings.
 
@@ -43,6 +45,8 @@ vulnerability type entry; no other public constructor exists.
 
 ### TokenizerDecl, StateDecl, RuleDecl
 
+Code: `TokenizerDecl.kt`
+
 **Responsibility:** The declaration as written: `start`, `targets`, `words`
 (word set name to words), `states` (name to `StateDecl`) and `contexts`
 (`OutputContext` to the state names it holds, empty by default); a `StateDecl`
@@ -54,6 +58,8 @@ holds ordered `rules`, an `otherwise` name and a `track` word set name; a
 offending state, word set or word.
 
 ### TokenizerAutomaton
+
+Code: `TokenizerAutomaton.kt`
 
 **Responsibility:** Compile a `TokenizerDecl` into a total transition table.
 A tracked state expands into one position per prefix of its words, so the
@@ -105,4 +111,4 @@ val isTarget = destination in language.targets
 
 ## Open Gaps
 
-- **Declared names.** The model says “A state, word set and track name is lowercase words joined by hyphens.” `TokenizerDecl.kt:5,55-56` checks state and word set keys against `[a-z][a-z0-9-]*`, which admits `a1`. Which spellings should the declaration accept?
+- **Declared names.** The model says “A state, word set and track name is lowercase words joined by hyphens.” `TokenizerDecl.kt:7,57-58` checks state and word set keys against `[a-z][a-z0-9-]*`, which admits `a1`. Which spellings should the declaration accept?

@@ -1,5 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
+// Design: docs/design-declarations-handlers.md#handlerslot-handlerrequest-stringdispatch
+
 /**
  * The consumed request vocabulary of the effective object-handler facts: the
  * cast target type or the opcode one slot of a handler table is asked about.

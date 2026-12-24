@@ -1,5 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
+// Design: docs/design-bodies.md#returnkind
+
 /**
  * Closed classification of the result of a call with no interpretable body.
  * Mapping into a consumer's value lattice is the consumer's extension; this

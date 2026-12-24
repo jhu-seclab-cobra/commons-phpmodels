@@ -28,6 +28,8 @@ Value placement: the four fixed file names are constants on `DocumentSetLoader` 
 
 ### DocumentSet
 
+Code: `DocumentSet.kt`
+
 **Responsibility:** One loaded set, ready for a consumer to mount.
 
 **State/Fields:** `val vocabulary: Vocabulary` — the declarations this set contributed (empty for a mapped set); `val policy: List<PolicyRow>` — this set's rows, already in the consumer's names; `val documents: List<Document>` — manifest order; `val provenance: SetProvenance?` — the set's declared provenance, `null` when the root holds no `provenance.yaml`.
@@ -39,6 +41,8 @@ Value placement: the four fixed file names are constants on `DocumentSetLoader` 
 **Responsibility:** The closed kind of checking a set's entries received. `enum class Verification { GENERATED, MANUAL }`; decoded from the lowercase scalars `generated` and `manual`.
 
 ### SetProvenance
+
+Code: `Provenance.kt`
 
 **Responsibility:** One set's declared provenance, attached to the loaded set and read by the consumer's `Precedence`.
 
@@ -60,11 +64,15 @@ Value placement: the four fixed file names are constants on `DocumentSetLoader` 
 
 ### ProvenanceLoader (internal)
 
+Code: `ProvenanceLoader.kt`
+
 **Responsibility:** Decode one provenance document.
 
 **Methods:** `fun load(input: InputStream): SetProvenance`. Document shape: two scalars, `producer:` and `verification:`. Unknown keys, a missing field, a blank producer, and a verification spelling outside the enum fail the decode with `IllegalArgumentException`.
 
 ### VocabularyMapping
+
+Code: `VocabularyMapping.kt`
 
 **Responsibility:** One translation table, both axes.
 
@@ -79,11 +87,15 @@ Value placement: the four fixed file names are constants on `DocumentSetLoader` 
 
 ### VocabularyMappingLoader
 
+Code: `VocabularyMappingLoader.kt`
+
 **Responsibility:** Decode one mapping document.
 
 **Methods:** `fun load(input: InputStream): VocabularyMapping` requires both maps, `vulnTypes` and `sourceKinds`. Unknown fields and null targets fail decoding. The discard target `ignore` (`VocabularyMappingLoader.IGNORE`) is case-insensitive and cannot be a source name.
 
 ### DocumentSetLoader
+
+Code: `DocumentSetLoader.kt`
 
 **Responsibility:** Load one set under the caller's accumulated vocabulary, optionally through a mapping, in the order the model fixes.
 

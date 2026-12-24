@@ -55,6 +55,8 @@ case-sensitive match, never a substring match.
 
 ### SinkDecl, SanitizerDecl
 
+Code: `SanitizerDecl.kt`, `OutputContext.kt`
+
 **Responsibility:** One element of the sinks / sanitizers sections:
 `SinkDecl(port: Port.Sink, vulnType: VulnTypeId)` — one dangerously
 consumed argument or invocation selector under one Vulnerability type;
@@ -72,6 +74,8 @@ check, `vulnTypes`, `check.within`, or `check.types` declared; `contexts`
 non-empty when declared and absent on a check element.
 
 ### ArgumentCheck
+
+Code: `PhpScalar.kt`
 
 **Responsibility:** The check of one sanitizers element: `argument:
 Port.Argument` — the checked port; `accepts: IPrimitiveVal` — the result
@@ -110,6 +114,8 @@ misuse (`IllegalArgumentException`).
 
 ### ModelBody
 
+Code: `ModelBody.kt`
+
 **Responsibility:** The sectioned statement of one model: nine optional
 assertion sections. An all-absent body is constructible — a signature-only
 entry has one — and the at-least-one-section rule therefore lives at the
@@ -147,6 +153,8 @@ characters bound when both units carry equal bounds, else null. Callback declara
 
 ### CallbackInvocation
 
+Code: `CallbackInvocation.kt`
+
 **Responsibility:** The called operand (`callable: CallbackSelector`) and its input supply (`supply: CallbackSupply`), as data with no consumer value or graph type. Both sealed interfaces decode by `kind` through the existing strict mapper.
 
 `CallbackSelector.Argument(position)` selects an input; `Trailing(distance)` counts inputs backwards from the end, starting at 1; `Elements(position)` selects each callable held by an input array. Positions and starts are non-negative; distances and parameter counts are positive. Missing fields, unknown tags and invalid numbers fail loading. Entry validation checks absolute input positions against a declared signature and admits trailing selection only within its possible arity.
@@ -156,6 +164,8 @@ The closed input supplies are `ArrayElements(start)` (one element from each arra
 YAML kinds: selectors `argument`, `trailing`, `elements`; supplies `array-elements`, `array-entries`, `joined-inputs`, `array-value`, `unpacked`. Example: `callbacks: [{callable: {kind: argument, position: 0}, supply: {kind: array-elements, start: 1}}]`.
 
 ### ReturnKind
+
+Code: `ReturnKind.kt`
 
 **Responsibility:** Closed classification of the result of a call with no
 interpretable body: `STR`, `NUM`, `BOOL`, `ANY`.

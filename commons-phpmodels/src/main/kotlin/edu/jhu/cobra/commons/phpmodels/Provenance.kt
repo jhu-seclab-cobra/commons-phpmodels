@@ -1,5 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
+// Design: docs/design-sets.md#setprovenance
+
 /**
  * Closed kind of checking a document set's entries received. Decoded from
  * the lowercase scalars `generated` and `manual`; any other spelling fails

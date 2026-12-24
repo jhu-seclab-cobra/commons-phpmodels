@@ -2,6 +2,8 @@ package edu.jhu.cobra.commons.phpmodels
 
 import com.fasterxml.jackson.annotation.JsonCreator
 
+// Design: docs/design-tokenizer.md#tokenizerlanguage
+
 /**
  * One state of a [TokenizerLanguage]: a declared state name, or for a state that tracks a word set the
  * declared name, a colon and the lowercased prefix spelled since entry.

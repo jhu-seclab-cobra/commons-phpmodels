@@ -6,6 +6,8 @@ import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import com.fasterxml.jackson.annotation.Nulls
 
+// Design: docs/design-bodies.md#callbackinvocation
+
 /** The callable operand and input supply of an invocation declared by a value unit. */
 public data class CallbackInvocation(val callable: CallbackSelector, val supply: CallbackSupply)
 

@@ -2,6 +2,8 @@ package edu.jhu.cobra.commons.phpmodels
 
 import edu.jhu.cobra.commons.value.asciiFold
 
+// Design: docs/design-declarations.md#declaredtype
+
 /**
  * A PHP type declaration as spelled: a single type, a nullable type (`?T`), a
  * union (`A|B`), an intersection of class names (`A&B`), or a union whose

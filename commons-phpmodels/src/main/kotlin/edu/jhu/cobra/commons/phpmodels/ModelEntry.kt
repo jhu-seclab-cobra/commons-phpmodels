@@ -11,6 +11,8 @@ import edu.jhu.cobra.commons.phpmodels.SignatureInfo.PropertySignature
 import edu.jhu.cobra.commons.phpmodels.SignatureInfo.TypedSignature
 import kotlin.reflect.KClass
 
+// Design: docs/design-entries.md#modelentry
+
 /**
  * One model: the subject it identifies and the sectioned statement asserted
  * for it, under an optional condition. The subject is the entry's identity —

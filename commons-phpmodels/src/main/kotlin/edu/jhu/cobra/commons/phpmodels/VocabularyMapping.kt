@@ -1,5 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
+// Design: docs/design-sets.md#vocabularymapping
+
 /**
  * One translation table over both vocabulary axes, applied to a document
  * set whose names are not the consumer's. A `null` target discards the

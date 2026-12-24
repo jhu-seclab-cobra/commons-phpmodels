@@ -17,6 +17,8 @@ import org.yaml.snakeyaml.parser.ParserImpl
 import org.yaml.snakeyaml.reader.StreamReader
 import java.io.InputStream
 
+// Design: docs/design.md#modelyaml-internal
+
 /**
  * The one YAML decoder every document of the format passes through, so the
  * strictness the design states is declared once instead of per loader.

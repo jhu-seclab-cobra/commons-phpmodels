@@ -2,6 +2,8 @@ package edu.jhu.cobra.commons.phpmodels
 
 import com.fasterxml.jackson.annotation.JsonCreator
 
+// Design: docs/design-subjects.md#port-sealed
+
 /**
  * One explicitly named location in a call. Decoded from the string spellings
  * `argument(n)`, `callee`, `this`, `return`, `callback(argument(n)).parameter(m)` and

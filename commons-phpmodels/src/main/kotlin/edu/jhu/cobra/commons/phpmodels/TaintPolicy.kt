@@ -1,5 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
+// Design: docs/design.md#policyrow-taintpolicy
+
 /**
  * One policy statement: a source kind and the vulnerability types it enables.
  * A value carrying [sourceKind] that reaches a sink of a vulnerability type in

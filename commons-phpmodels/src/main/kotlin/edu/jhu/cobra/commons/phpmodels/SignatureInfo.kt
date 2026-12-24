@@ -7,6 +7,8 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
 import edu.jhu.cobra.commons.value.IPrimitiveVal
 import edu.jhu.cobra.commons.value.asciiFold
 
+// Design: docs/design-declarations.md#signatureinfo-sealed
+
 /**
  * The decoded signature section of a declaration entry: what the declaration
  * looks like, never what an analysis believes about it. One subtype per

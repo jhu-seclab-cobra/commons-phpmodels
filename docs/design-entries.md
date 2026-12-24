@@ -34,6 +34,8 @@ carrying `subject:` and its sections. No discriminator, no deduction.
 
 ### ModelEntry
 
+Code: `ModelEntry.kt`
+
 **Responsibility:** The subject groups alternative entries for lookup.
 Within a document, [`ModelLoader`](design.md) requires each pair of subject
 and condition to be unique, including the pair with no condition.

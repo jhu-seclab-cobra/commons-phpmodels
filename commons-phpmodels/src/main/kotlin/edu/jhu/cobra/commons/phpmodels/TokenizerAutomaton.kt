@@ -1,5 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
+// Design: docs/design-tokenizer.md#tokenizerautomaton
+
 // A byte is a value in 0..255; a text is read one Latin-1 character per byte.
 internal const val BYTE_VALUES = 256
 

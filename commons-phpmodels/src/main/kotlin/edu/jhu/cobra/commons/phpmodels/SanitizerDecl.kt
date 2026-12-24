@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.JsonNode
 import edu.jhu.cobra.commons.value.IPrimitiveVal
 import edu.jhu.cobra.commons.value.Unsure
 
+// Design: docs/design-bodies.md#sinkdecl-sanitizerdecl
+
 /**
  * One element of a sanitizers section (agent decision CK-1): the
  * vulnerability types neutralized in the call result, or, with a [check], the

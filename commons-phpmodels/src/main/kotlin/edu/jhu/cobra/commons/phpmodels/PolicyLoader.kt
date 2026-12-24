@@ -3,6 +3,8 @@ package edu.jhu.cobra.commons.phpmodels
 import com.fasterxml.jackson.module.kotlin.jacksonTypeRef
 import java.io.InputStream
 
+// Design: docs/design.md#vocabularyloader-policyloader-modelloader-internal
+
 /** One policy row as written in the file, before its tags are interned. */
 internal data class PolicyRowEntry(
     val sourceKind: String,

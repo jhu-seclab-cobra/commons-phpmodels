@@ -29,6 +29,8 @@ as [design.md](design.md).
 
 ### ModelSubject (sealed)
 
+Code: `ModelSubject.kt`
+
 **Responsibility:** The PHP declaration or library-defined operation a model identifies. One subtype per
 kind, holding exactly that kind's identity fields, case-folded per the table
 in [model-declarations.md](model-declarations.md). Equality over the folded
@@ -81,12 +83,16 @@ constructed subject and a parsed spelling always agree on one identity.
 
 ### OperationSubject
 
+Code: `OperationSubject.kt`
+
 **State / construction:** a `NamedSubject` with private constructor and the library-defined
 `DYNAMIC_INVOCATION` identity. `parse(raw)` accepts exactly `dynamic_invocation`;
 unknown operation names throw `IllegalArgumentException`. YAML key: `operation`.
 It has no declaration signature. Admissibility: [entry design](design-entries.md).
 
 ### Port (sealed)
+
+Code: `Port.kt`
 
 **Responsibility:** One explicitly named location in a call, decoded from
 the string spellings `argument(n)`, `callee`, `this`, `return`,

@@ -32,6 +32,8 @@ fixes what a condition *is* and what one match *answers*.
 
 ### ArgPattern
 
+Code: `ArgPattern.kt`
+
 **Responsibility:** `ArgPattern` represents one decoded Condition. Equality and hashing include both `expected` and `caselessPrefixes`. A document may contain each Matching Subject and Condition pair at most once.
 
 **State/Fields:**

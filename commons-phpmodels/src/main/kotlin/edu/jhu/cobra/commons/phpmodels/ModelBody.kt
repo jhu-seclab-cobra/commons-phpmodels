@@ -2,6 +2,8 @@ package edu.jhu.cobra.commons.phpmodels
 
 import com.fasterxml.jackson.annotation.JsonCreator
 
+// Design: docs/design-bodies.md#modelbody
+
 /**
  * One declared flow between two ports of a call.
  *

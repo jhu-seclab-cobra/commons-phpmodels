@@ -3,6 +3,8 @@ package edu.jhu.cobra.commons.phpmodels
 import com.fasterxml.jackson.module.kotlin.jacksonTypeRef
 import java.io.InputStream
 
+// Design: docs/design.md#vocabularyloader-policyloader-modelloader-internal
+
 /**
  * Decodes one model document's entries in file order. Construction-time
  * validation runs during the decode; vocabulary interning of the entries'

@@ -5,6 +5,8 @@ import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import edu.jhu.cobra.commons.value.asciiFold
 
+// Design: docs/design-subjects.md#modelsubject-sealed
+
 /**
  * The PHP declaration or library operation a model identifies. One subtype per kind,
  * holding exactly that kind's identity fields.

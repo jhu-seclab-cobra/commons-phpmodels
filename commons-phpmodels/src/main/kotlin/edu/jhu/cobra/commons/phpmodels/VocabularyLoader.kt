@@ -3,6 +3,8 @@ package edu.jhu.cobra.commons.phpmodels
 import com.fasterxml.jackson.module.kotlin.jacksonTypeRef
 import java.io.InputStream
 
+// Design: docs/design.md#vocabularyloader-policyloader-modelloader-internal
+
 /** The two declared sections of a vocabulary document, as written in the file. */
 internal data class VocabularyFile(
     val vulnTypes: List<VulnTypeEntry>,

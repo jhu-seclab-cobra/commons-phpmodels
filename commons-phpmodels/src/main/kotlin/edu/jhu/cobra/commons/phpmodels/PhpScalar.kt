@@ -9,6 +9,8 @@ import edu.jhu.cobra.commons.value.NullVal
 import edu.jhu.cobra.commons.value.StrVal
 import edu.jhu.cobra.commons.value.asciiFold
 
+// Design: docs/design-bodies.md#argumentcheck
+
 /**
  * Reads one YAML scalar as the PHP scalar it spells: boolean, integer within
  * `Long`, other number as float, null, or text. The one reading shared by a

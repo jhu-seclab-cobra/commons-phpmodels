@@ -3,6 +3,8 @@ package edu.jhu.cobra.commons.phpmodels
 import com.fasterxml.jackson.module.kotlin.jacksonTypeRef
 import java.io.InputStream
 
+// Design: docs/design-sets.md#vocabularymappingloader
+
 /**
  * The two sections of a mapping document as written: source name to target
  * name, or to the literal [VocabularyMappingLoader.IGNORE]. Values decode

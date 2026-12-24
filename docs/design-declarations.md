@@ -31,6 +31,8 @@ part of the decoded entry surface consumers serve lookups from.
 
 ### SignatureInfo (sealed)
 
+Code: `SignatureInfo.kt`
+
 **Responsibility:** The decoded signature section, one subtype per
 describable kind, holding exactly the fields
 [model-declarations.md](model-declarations.md) fixes for that kind.
@@ -136,6 +138,8 @@ Unknown kinds, unknown keys and a missing rejection position fail decoding
 through the existing strict mapper. No policy is inferred from variadicness.
 
 ### DeclaredType
+
+Code: `DeclaredType.kt`
 
 **Responsibility:** `@JvmInline value class` over the declaration as
 spelled (`raw`), validated against the declared-type grammar and its

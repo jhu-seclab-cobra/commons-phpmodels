@@ -2,6 +2,8 @@ package edu.jhu.cobra.commons.phpmodels
 
 import java.io.InputStream
 
+// Design: docs/design-sets.md#documentset
+
 /**
  * The caller's storage of one document set. Given a path relative to the
  * set root, yields the content or null when nothing is there. The library

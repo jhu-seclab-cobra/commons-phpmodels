@@ -30,6 +30,8 @@ rejects duplicate table ids. Null collection elements are rejected.
 
 ### HandlerFact
 
+Code: `HandlerFact.kt`
+
 `slot: HandlerSlot`, `request: HandlerRequest?`, `targets: List<HandlerTarget>`,
 `absent: Boolean`. No separate serialized or stored result-kind union exists.
 
@@ -54,6 +56,8 @@ CAST/IS_STRING target requires a non-null dispatch; all other requests
 require null. Unknown result kinds and null collection elements are rejected.
 
 ### HandlerSlot, HandlerRequest, StringDispatch
+
+Code: `HandlerRequest.kt`
 
 Closed enums decode case-insensitively from their lowercase names; unknown
 names reject. These sets are protocol constants, never run settings.

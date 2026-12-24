@@ -1,5 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
+// Design: docs/design-declarations-handlers.md#handlerfact
+
 /** The slots of an object-handler table a fact describes. */
 public enum class HandlerSlot { CAST, COMPARE, OPERATION }
 

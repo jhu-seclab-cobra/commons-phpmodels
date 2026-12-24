@@ -53,6 +53,8 @@ undeclared-reference error message. `VulnTypeDecl` holds an optional
 
 ### Vocabulary
 
+Code: `Vocabulary.kt`
+
 **Responsibility:** The two closed declared sets. Sole authority for what
 Vulnerability type and Source kind names exist.
 
@@ -66,6 +68,8 @@ Vulnerability type and Source kind names exist.
 
 ### PolicyRow, TaintPolicy
 
+Code: `TaintPolicy.kt`
+
 **Responsibility:** `PolicyRow` — one statement: a Source kind and the
 Vulnerability type entries it enables. `TaintPolicy` — the folded Source kind →
 Vulnerability type entries matrix; rows sharing a Source kind accumulate by union.
@@ -75,6 +79,8 @@ Vulnerability type entries matrix; rows sharing a Source kind accumulate by unio
 **Methods:** `TaintPolicy.isDangerous(sourceKind, vulnType): Boolean`.
 
 ### ModelYaml (internal)
+
+Code: `ModelYaml.kt`
 
 **Responsibility:** The one YAML decoder every document of the format passes
 through, so the strictness is declared once: `FAIL_ON_UNKNOWN_PROPERTIES`,
@@ -90,6 +96,8 @@ would corrupt silently. Wraps every `JsonProcessingException` in
 Jackson type crosses the API.
 
 ### VocabularyLoader, PolicyLoader, ModelLoader (internal)
+
+Code: `VocabularyLoader.kt`, `PolicyLoader.kt`, `ModelLoader.kt`
 
 **Responsibility:** One decoder per document kind, each reading an
 `InputStream` the set loader opens. Internal: a consumer loads a set, never
