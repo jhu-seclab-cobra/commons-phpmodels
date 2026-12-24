@@ -11,14 +11,7 @@ import edu.jhu.cobra.commons.value.asciiFold
 
 // Design: docs/design-bodies.md#argumentcheck
 
-/**
- * Reads one YAML scalar as the PHP scalar it spells: boolean, integer within
- * `Long`, other number as float, null, or text. The one reading shared by a
- * condition element and a check's accepting value (impl.md).
- *
- * @param role Names the declaring position in the failure message.
- * @throws IllegalArgumentException If the node is a mapping or a sequence.
- */
+/** Reads one YAML scalar as the PHP scalar it spells; a mapping or sequence throws, naming [role] (impl.md). */
 internal fun JsonNode.toPhpScalar(role: String): IPrimitiveVal =
     when {
         isBoolean -> BoolVal(booleanValue())
@@ -29,13 +22,7 @@ internal fun JsonNode.toPhpScalar(role: String): IPrimitiveVal =
         else -> throw IllegalArgumentException("$role must be a scalar, got: $this")
     }
 
-/**
- * Reads the PHP scalar literal a stub spells as a parameter default: `true`, `false` or `null` in any case, a decimal
- * integer within `Long`, a decimal float, or a quoted string without an escape.
- *
- * @param spelled The default as the stub spells it.
- * @return The scalar, or null when the spelling is none of those forms.
- */
+/** The scalar a parameter default spells, or null for an unsupported spelling (design-declarations.md). */
 internal fun parsePhpScalarLiteral(spelled: String): IPrimitiveVal? {
     val quoted = spelled.length >= 2 && spelled.first() in "'\"" && spelled.last() == spelled.first()
     val folded = spelled.asciiFold()

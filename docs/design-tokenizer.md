@@ -111,4 +111,4 @@ val isTarget = destination in language.targets
 
 ## Open Gaps
 
-- **Declared names.** The model says “A state, word set and track name is lowercase words joined by hyphens.” `TokenizerDecl.kt:7,57-58` checks state and word set keys against `[a-z][a-z0-9-]*`, which admits `a1`. Which spellings should the declaration accept?
+- **Declared names.** The model says “A state, word set and track name is lowercase words joined by hyphens.” `TokenizerDecl.kt:7,32-33` checks state and word set keys against `[a-z][a-z0-9-]*`, which admits `a1`. Which spellings should the declaration accept?

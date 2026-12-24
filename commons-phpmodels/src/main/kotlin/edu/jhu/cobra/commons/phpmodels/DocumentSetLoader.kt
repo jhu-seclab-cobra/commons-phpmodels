@@ -4,10 +4,9 @@ package edu.jhu.cobra.commons.phpmodels
 
 /**
  * Loads one document set under the caller's accumulated vocabulary,
- * optionally through a [VocabularyMapping], in the order the model fixes
- * (model-sets.md): manifest, provenance, vocabulary, policy, documents.
- * Composes the single-document loaders; every stream the opener yields is
- * closed here.
+ * optionally through a [VocabularyMapping], in the order manifest,
+ * provenance, vocabulary, policy, documents. Every stream the opener
+ * yields is closed here.
  */
 public object DocumentSetLoader {
     /** The manifest file name, directly under the set root. */
@@ -48,8 +47,7 @@ public object DocumentSetLoader {
      *   or a listed document is malformed (the decode failure is the cause).
      * @throws VocabularyException If a redeclaration conflicts, a reference or mapping target is undeclared,
      *   or a mapped name is unlisted; a reference failure names the document.
-     * @throws IllegalArgumentException If the vocabulary, the policy, the provenance, or a mapping document
-     *   is malformed.
+     * @throws IllegalArgumentException If the vocabulary, the policy, or the provenance is malformed.
      */
     public fun load(
         open: ResourceOpener,

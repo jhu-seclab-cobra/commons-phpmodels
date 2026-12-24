@@ -5,12 +5,7 @@ import java.io.InputStream
 
 // Design: docs/design-sets.md#vocabularymappingloader
 
-/**
- * The two sections of a mapping document as written: source name to target
- * name, or to the literal [VocabularyMappingLoader.IGNORE]. Values decode
- * nullable because the Kotlin module does not enforce map-value
- * non-nullability (impl.md); the loader rejects the null itself.
- */
+/** A mapping document as written; values decode nullable and the loader rejects a null (impl.md). */
 internal data class VocabularyMappingFile(
     val vulnTypes: Map<String, String?>,
     val sourceKinds: Map<String, String?>,

@@ -62,9 +62,9 @@ public data class ArgPattern(
     /**
      * Matches this condition against a call whose arguments each hold a set of alternatives. A constrained position
      * holds when every alternative holds, fails when all fail, and is undecidable otherwise; the positions stay
-     * independent, so no combination of alternatives across positions is formed and the work is the sum of the
-     * alternatives over the constrained positions. An omitted position, including one past the end of [actual], is
-     * read as the default the callable declares there, as PHP binds it.
+     * independent, so no combination of alternatives across positions is formed. At a caseless prefix position each
+     * unknown alternative is compared with every known prefix of that position. An omitted position, including one
+     * past the end of [actual], is read as the default the callable declares there, as PHP binds it.
      *
      * @param actual The call's alternatives by position; a null entry marks an omitted argument, an alternative that
      *   is null or [Unsure] an unknown one. A position this pattern leaves as a wildcard is not read.
@@ -129,8 +129,6 @@ public data class ArgPattern(
         return if (holds == fails) null else holds
     }
 
-    // One position's outcome: unknown argument → undecidable; else equality to the scalar, or for a caseless prefix
-    // a string argument that starts with it.
     private fun outcomeAt(
         argument: IPrimitiveVal?,
         position: Int,

@@ -46,7 +46,7 @@ describable kind, holding exactly the fields
     selects a frameless function for a call of the function; each count is
     at most 3. Empty when the function has none.
   - `specialArities: Set<Int>`: the argument counts, each 2 or more, at
-    which php-src always compiles a call bound when compiled to one opcode
+    which php-src compiles every call it binds at compile time to one opcode
     reading its arguments. Empty when none.
   - `ropeFormat: String?`: the parameter whose constant value php-src
     compiles into a rope with the arguments after it; null when none.

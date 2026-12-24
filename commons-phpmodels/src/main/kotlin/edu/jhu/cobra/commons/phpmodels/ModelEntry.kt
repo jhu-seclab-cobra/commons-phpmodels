@@ -260,16 +260,7 @@ public data class ModelEntry(
     }
 }
 
-/**
- * The nine section fields as they decode flat beside `subject`, gathered into
- * the creator through one `@JsonUnwrapped` parameter — before the
- * signature-derived returns completion, so [ModelBody]'s
- * propagation-requires-returns rule stays out of the raw decode. Each
- * `throws` element is a bare class-name scalar decoded by the [ClassSubject]
- * creator (impl.md). `effects` stays the raw node: an omitted key leaves it
- * null, while an explicit null arrives as a null node and is rejected with
- * every value other than the empty sequence (impl.md).
- */
+/** The section fields as they decode flat beside `subject`, before the signature-derived returns (impl.md). */
 internal data class SectionFields(
     val returns: ReturnKind? = null,
     val propagation: List<Propagation>? = null,

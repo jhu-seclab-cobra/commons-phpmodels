@@ -5,10 +5,10 @@ package edu.jhu.cobra.commons.phpmodels
 /**
  * One translation table over both vocabulary axes, applied to a document
  * set whose names are not the consumer's. A `null` target discards the
- * source name: the element naming it is dropped rather than renamed.
- * Translation touches only vulnerability type and source kind names;
- * subject, ports, conditions, signatures, and value units pass through
- * unchanged.
+ * source name: an element left with no name is dropped, except a sanitizer
+ * whose check states a bound. Translation touches only vulnerability type and
+ * source kind names; subject, ports, conditions, signatures, and value units
+ * pass through unchanged.
  *
  * Whether each target is declared is checked at load against the
  * accumulated vocabulary ([DocumentSetLoader]); the table alone does not

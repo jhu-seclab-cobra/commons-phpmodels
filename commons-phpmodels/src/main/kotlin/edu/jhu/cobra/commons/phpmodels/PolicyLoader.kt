@@ -11,21 +11,9 @@ internal data class PolicyRowEntry(
     val enables: List<String>,
 )
 
-/**
- * Decodes the source kind → vulnerability types [PolicyRow] list from a YAML
- * document, validating every source kind and vulnerability type against an
- * already-interned [Vocabulary].
- */
+/** Decodes the policy rows of a YAML document, validating every name against a [Vocabulary]. */
 internal object PolicyLoader {
-    /**
-     * Parses a policy document into a list of [PolicyRow].
-     *
-     * @param input The document content; consumed by the decode, not closed.
-     * @param vocabulary Declared source kinds and vulnerability types; every row tag is validated against it.
-     * @return The policy rows in file order.
-     * @throws IllegalArgumentException If a row is malformed or carries a stray key.
-     * @throws VocabularyException If a row references an undeclared source kind or vulnerability type.
-     */
+    /** Returns the policy rows in file order, [input] left open; an undeclared name throws [VocabularyException]. */
     fun load(
         input: InputStream,
         vocabulary: Vocabulary,

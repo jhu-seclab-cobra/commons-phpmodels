@@ -17,9 +17,10 @@ import edu.jhu.cobra.commons.value.asciiFold
  *
  * Identity is case-folded per kind, following PHP's own case rules: function,
  * class, and method names fold; constant, property, and variable names stay
- * sensitive with their owning class folded. Each subtype folds its identity fields
- * itself rather than trusting its callers, and defines equality over the
- * folded form so a subject is usable as a lookup key.
+ * sensitive with their owning class folded, except the root keyword constants
+ * ([ConstantSubject]). Each subtype folds its identity fields itself rather
+ * than trusting its callers, and defines equality over the folded form so a
+ * subject is usable as a lookup key.
  *
  * The wrapper key appears only where the kind is open: a position typed by
  * one concrete kind (a throws element is a [ClassSubject]) decodes the bare
@@ -44,10 +45,9 @@ public sealed interface ModelSubject {
 /**
  * Shared identity of the kinds a name alone identifies: the blank check,
  * value equality within one concrete kind, the name-based hash, and the
- * `kind name` spelling. Subtypes fold [name] before delegating here when
- * their kind is case-insensitive.
+ * `kind name` spelling.
  *
- * @property name The declared name, exactly as the subtype passed it.
+ * @property name The declared name, folded or as spelled per its kind.
  * @throws IllegalArgumentException If the declared name is blank, carries a
  *   spelling-grammar character, or contains ASCII whitespace.
  */
@@ -75,11 +75,9 @@ public sealed class NamedSubject(
  * Shared identity of the kinds an owning class plus a member name identify:
  * the folded owner, the blank checks, value equality within one concrete
  * kind, the owner-and-name hash, and the `kind owner::name` spelling.
- * Subtypes fold [name] before delegating here when their kind is
- * case-insensitive.
  *
  * @property owner Case-folded name of the owning class.
- * @property name The declared member name, exactly as the subtype passed it.
+ * @property name The declared member name, folded or as spelled per its kind.
  * @throws IllegalArgumentException If either declared name is blank, carries
  *   a spelling-grammar character, or contains ASCII whitespace.
  */
@@ -193,7 +191,7 @@ public class PropertySubject(
     public companion object {
         private const val KIND = "property"
 
-        /** @throws IllegalArgumentException If [raw] is not a `class::${'$'}name` spelling. */
+        /** @throws IllegalArgumentException If [raw] is not a `class::$name` spelling. */
         @JvmStatic
         @JsonCreator
         public fun parse(raw: String): PropertySubject {
@@ -238,8 +236,8 @@ public class ConstantSubject(
 
 /**
  * A language-predefined variable, such as a superglobal array, identified by
- * its case-sensitive name: `${'$'}_GET` and `${'$'}_get` are two variables; spelled
- * `${'$'}name`, stored without the `$`.
+ * its case-sensitive name: `$_GET` and `$_get` are two variables; spelled
+ * `$name`, stored without the `$`.
  */
 public class VariableSubject(
     name: String,
@@ -247,7 +245,7 @@ public class VariableSubject(
     public companion object {
         private const val KIND = "variable"
 
-        /** @throws IllegalArgumentException If [raw] is not a `${'$'}name` spelling. */
+        /** @throws IllegalArgumentException If [raw] is not a `$name` spelling. */
         @JvmStatic
         @JsonCreator
         public fun parse(raw: String): VariableSubject {

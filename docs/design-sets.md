@@ -97,7 +97,7 @@ Code: `VocabularyMappingLoader.kt`
 
 Code: `DocumentSetLoader.kt`
 
-**Responsibility:** Load one set under the caller's accumulated vocabulary, optionally through a mapping, in the order the model fixes.
+**Responsibility:** Load one set under the caller's accumulated vocabulary, optionally through a mapping, in the order Behavior states.
 
 **Methods:**
 - `fun load(open: ResourceOpener, context: Vocabulary = Vocabulary.EMPTY, mapping: VocabularyMapping? = null): DocumentSet`

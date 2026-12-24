@@ -8,14 +8,7 @@ internal const val BYTE_VALUES = 256
 // ASCII letters fold to lowercase; every other byte is its own spelling.
 private const val ASCII_CASE_OFFSET = 'a'.code - 'A'.code
 
-/**
- * One position of the automaton: a declared state, and for a tracked state the word prefix spelled since entry.
- *
- * @property state The declared state name.
- * @property spelled The prefix of a tracked word spelled since entry, or null when the state is untracked or
- *   the spelling left every word of its set.
- * @property complete True when [spelled] is a whole word of the set.
- */
+/** One automaton position: a declared state plus, in a tracked state, the word prefix spelled since entry. */
 private data class Position(
     val state: String,
     val spelled: String? = null,
@@ -24,10 +17,7 @@ private data class Position(
     val name: TokenizerState = TokenizerState(if (spelled == null) state else "$state:$spelled")
 }
 
-/**
- * The deterministic transition table a [TokenizerDecl] compiles to. A tracked state expands into one position
- * per prefix of its words, so the table is a plain DFA and a set of states can be pushed through a segment.
- */
+/** The DFA a [TokenizerDecl] compiles to, with one position per prefix of a tracked state's words. */
 internal class TokenizerAutomaton(
     private val declaration: TokenizerDecl,
 ) {

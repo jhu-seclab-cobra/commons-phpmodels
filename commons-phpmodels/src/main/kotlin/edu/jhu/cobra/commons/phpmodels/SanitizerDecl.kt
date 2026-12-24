@@ -9,7 +9,7 @@ import edu.jhu.cobra.commons.value.Unsure
 // Design: docs/design-bodies.md#sinkdecl-sanitizerdecl
 
 /**
- * One element of a sanitizers section (agent decision CK-1): the
+ * One element of a sanitizers section: the
  * vulnerability types neutralized in the call result, or, with a [check], the
  * statement a call returning the accepting value makes about one argument.
  *

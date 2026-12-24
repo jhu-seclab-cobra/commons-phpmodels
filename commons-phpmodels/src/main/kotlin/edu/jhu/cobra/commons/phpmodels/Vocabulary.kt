@@ -73,9 +73,8 @@ public data class SourceKindDecl(
 )
 
 /**
- * Raised at load time when a vulnerability type or source kind reference is
- * not declared in the [Vocabulary], or when a vocabulary entry repeats. Never
- * raised past the load boundary.
+ * A vulnerability type or source kind reference is not declared in the [Vocabulary] or not listed by a
+ * [VocabularyMapping], or a name is declared twice or redeclared differently.
  */
 public class VocabularyException(
     message: String,
@@ -85,9 +84,9 @@ public class VocabularyException(
 /**
  * The two closed declared sets — vulnerability types and source kinds. Sole
  * authority for what vulnerability type and source kind names exist. Policy rows are
- * validated against it at load ([PolicyLoader]); model-entry references are
+ * validated against it at load; model-entry references are
  * validated by [verify], called by [DocumentSetLoader] or by a caller that
- * decodes single documents.
+ * builds entries itself.
  *
  * @property vulnTypes Declared vulnerability types, keyed by interned identity.
  * @property sourceKinds Declared source kinds, keyed by interned identity.

@@ -7,9 +7,7 @@ import com.fasterxml.jackson.annotation.JsonCreator
 /**
  * One declared flow between two ports of a call.
  *
- * The YAML pair accepts the synonym spellings `from`/`input` and `to`/`output`;
- * all four arrive as nullable creator parameters because a Jackson alias would
- * let a pair naming both spellings of one side decode silently (impl.md).
+ * The YAML pair accepts the synonym spellings `from`/`input` and `to`/`output`.
  *
  * @property from The input port the data leaves: an argument, the receiver, or
  *   a callback return.
@@ -71,8 +69,7 @@ private fun <T : Any> exactlyOne(
  * One key pattern of a source element: restricts production to the array
  * elements whose entire key matches. Array keys are runtime data, not
  * identifiers, so the match is case-sensitive. Equality is over the pattern
- * text: the compiled [Regex] carries no value equality, so it stays out of
- * the primary constructor.
+ * text.
  *
  * @property pattern The declared pattern source.
  * @throws java.util.regex.PatternSyntaxException If [pattern] does not compile.
@@ -262,7 +259,6 @@ public data class ModelBody(
     private fun flowSourcesIntoResult(): Set<Port.Input> =
         propagation.orEmpty().filter { it.to == Port.Return }.mapTo(mutableSetOf()) { it.from }
 
-    // Every section other than sources is absent.
     private val declaresNothingBesidesSources: Boolean
         get() =
             returns == null && propagation == null && characters == null && callbacks == null &&

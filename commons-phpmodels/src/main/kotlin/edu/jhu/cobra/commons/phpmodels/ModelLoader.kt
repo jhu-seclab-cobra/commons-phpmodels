@@ -5,22 +5,9 @@ import java.io.InputStream
 
 // Design: docs/design.md#vocabularyloader-policyloader-modelloader-internal
 
-/**
- * Decodes one model document's entries in file order. Construction-time
- * validation runs during the decode; vocabulary interning of the entries'
- * source kind and vulnerability type references stays with the caller,
- * which owns the cross-document load order.
- */
+/** Decodes one model document's entries in file order; the set loader verifies their vocabulary references. */
 internal object ModelLoader {
-    /**
-     * Parses a model document into its [ModelEntry] list.
-     *
-     * @param input The document content; consumed by the decode, not closed.
-     * @return The decoded entries in file order.
-     * @throws IllegalArgumentException If an entry is malformed: unknown key,
-     *   unknown subject kind, malformed spelling, inadmissible section, a
-     *   failed body validation, or two entries sharing subject and condition.
-     */
+    /** Reads entries in file order, leaving [input] open; a bad or repeated one throws [IllegalArgumentException]. */
     fun load(input: InputStream): List<ModelEntry> {
         val entries = ModelYaml.decode(input, jacksonTypeRef<List<ModelEntry>>())
         val keys = HashSet<Pair<ModelSubject, ArgPattern?>>()

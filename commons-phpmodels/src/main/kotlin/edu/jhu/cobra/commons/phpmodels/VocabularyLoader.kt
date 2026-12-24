@@ -29,20 +29,9 @@ internal sealed interface NamedEntry {
     val name: String
 }
 
-/**
- * Decodes the two-axis [Vocabulary] — vulnerability types and source kinds —
- * from a YAML document. Where the document lives — classpath resource, file,
- * artifact — is the caller's value placement, not this library's.
- */
+/** Decodes a [Vocabulary] document; where the document lives is the caller's choice. */
 internal object VocabularyLoader {
-    /**
-     * Parses a vocabulary document into a [Vocabulary].
-     *
-     * @param input The document content; consumed by the decode, not closed.
-     * @return The declared vulnerability types and source kinds, keyed by interned identity.
-     * @throws IllegalArgumentException If an entry is malformed or carries a stray key.
-     * @throws VocabularyException If a name repeats within a section.
-     */
+    /** Returns the declarations of [input], leaving it open; a repeated name throws [VocabularyException]. */
     fun load(input: InputStream): Vocabulary {
         val file = ModelYaml.decode(input, jacksonTypeRef<VocabularyFile>())
         val vulnTypes = file.vulnTypes.declaredBy("vulnTypes") { VulnTypeId(it.name) }

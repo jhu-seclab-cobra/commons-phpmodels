@@ -11,19 +11,9 @@ internal data class ProvenanceFile(
     val verification: Verification,
 )
 
-/**
- * Decodes one set's [SetProvenance] from its `provenance.yaml`. Where the
- * document lives is the caller's value placement, not this library's.
- */
+/** Decodes one set's [SetProvenance]; where the document lives is the caller's choice. */
 internal object ProvenanceLoader {
-    /**
-     * Parses a provenance document into a [SetProvenance].
-     *
-     * @param input The document content; consumed by the decode, not closed.
-     * @return The producer and verification kind the set declares.
-     * @throws IllegalArgumentException If a field is missing, the producer is blank, the verification
-     *   kind is not `generated` or `manual`, or the document carries a stray key.
-     */
+    /** Returns the provenance [input] declares, leaving it open; a bad document throws [IllegalArgumentException]. */
     fun load(input: InputStream): SetProvenance {
         val file = ModelYaml.decode(input, jacksonTypeRef<ProvenanceFile>())
         return SetProvenance(file.producer, file.verification)

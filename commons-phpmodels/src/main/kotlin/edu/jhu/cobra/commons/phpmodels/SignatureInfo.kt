@@ -28,7 +28,7 @@ public sealed interface SignatureInfo {
      *   a frameless function for a call of this callable; each count is at
      *   most [MAX_FRAMELESS_ARITY]. Empty when none.
      * @property specialArities The argument counts, each 2 or more, at which
-     *   php-src always compiles a call bound when compiled to one opcode
+     *   php-src compiles every call it binds at compile time to one opcode
      *   reading its arguments. Empty when none.
      * @property ropeFormat The parameter whose constant value php-src compiles
      *   into a rope with the arguments after it; null when none.
