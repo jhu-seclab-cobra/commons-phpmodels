@@ -1,5 +1,6 @@
 package edu.jhu.cobra.commons.phpmodels
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory
 import edu.jhu.cobra.commons.value.BoolVal
 import edu.jhu.cobra.commons.value.FloatVal
 import edu.jhu.cobra.commons.value.IPrimitiveVal
@@ -11,6 +12,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 
 /**
  * Decode and match contract of the `when:` condition (design-conditions.md).
@@ -26,11 +29,13 @@ import kotlin.test.assertNotEquals
  * - `non-finite float spelling is rejected` — `.inf` is not a comparable
  *   literal.
  * - `empty pattern is rejected`, `all-wildcard pattern is rejected`,
- *   `non-scalar element is rejected`, `unsure element is rejected` — the
- *   construction rules.
+ *   `a nested sequence fails scalar conversion`, `an invalid mapping fails mapping validation`,
+ *   `unsure element is rejected` — the construction rules.
  * - `mapping condition is rejected` — the retired `port`/`is` form fails.
  * - `positions lists every non-wildcard position` — the derived view.
- * - `patterns compare by their expected list` — equality and hash code.
+ * - `patterns compare by their expected list` — scalar equality and hash code.
+ * - Bit masks constrain integer bits, including the sign bit. Their positions participate in
+ *   validation, equality, hashing, both matching operations and the arity check.
  * - `matches …` — holds, fails, and undecidable outcomes, including a
  *   failing position deciding over an unknown one, a pattern longer than
  *   the call, cross-type inequality, and `NullVal` as a known argument.
@@ -99,9 +104,20 @@ internal class ArgPatternTest {
     }
 
     @Test
-    fun `non-scalar element is rejected`() {
-        assertFailsWith<IllegalArgumentException> { condition("[[1, 2]]") }
-        assertFailsWith<IllegalArgumentException> { condition("[{a: 1}]") }
+    fun `a nested sequence fails scalar conversion`() {
+        val sequence = JsonNodeFactory.instance.arrayNode().add(1).add(2)
+        val error = assertFailsWith<IllegalArgumentException> { ArgPattern.decode(listOf(sequence)) }
+        assertEquals("Condition element must be a scalar, got: [1,2]", error.message)
+    }
+
+    @Test
+    fun `an invalid mapping fails mapping validation`() {
+        val mapping = JsonNodeFactory.instance.objectNode().put("bitsSet", "15")
+        val error = assertFailsWith<IllegalArgumentException> { ArgPattern.decode(listOf(mapping)) }
+        assertEquals(
+            "Condition element must be a scalar, {caselessPrefix: text} or {bitsSet: integer}, got: $mapping",
+            error.message,
+        )
     }
 
     @Test
@@ -251,6 +267,122 @@ internal class ArgPatternTest {
                 listOf(BoolVal(true), IntVal(2)),
             )
         for (call in calls) assertEquals(pattern.matches(call), pattern.matchesAlternatives(call.map { setOf(it) }))
+    }
+
+    @Test
+    fun `Bit mask requires all indicated bits and permits extra bits only on integers`() {
+        val pattern = assertNotNull(condition("[_, {bitsSet: 15}]"))
+        fun match(flags: IPrimitiveVal?) = pattern.matches(listOf(StrVal("x"), flags))
+        assertEquals(true, match(IntVal(15)))
+        assertEquals(true, match(IntVal(143)))
+        assertEquals(false, match(IntVal(1)))
+        assertEquals(false, match(NullVal))
+        assertEquals(false, match(StrVal("15")))
+        assertEquals(false, match(FloatVal(15.0)))
+        assertEquals(false, match(BoolVal.T))
+        assertEquals(null, match(null))
+        assertEquals(null, match(Unsure.ANY))
+    }
+
+    @Test
+    fun `Bit masks decode only signed 64-bit integers with YAML integer notation`() {
+        val forms = listOf("15", "0x0F", "017", "-1", "9223372036854775807", "-9223372036854775808")
+        val masks = listOf(15L, 15L, 15L, -1L, Long.MAX_VALUE, Long.MIN_VALUE)
+        val yaml = forms.joinToString(prefix = "[", postfix = "]") { "{bitsSet: $it}" }
+        val pattern = assertNotNull(condition(yaml))
+        assertEquals(masks.indices.associateWith { masks[it] }, pattern.bitMasksByPosition)
+        assertEquals(List(masks.size) { null }, pattern.expected)
+    }
+
+    @Test
+    fun `Bit mask rejects invalid mappings and zero`() {
+        for (value in listOf("9223372036854775808", "-9223372036854775809", "15.0", "'15'", "null", "true", "0")) {
+            assertFailsWith<IllegalArgumentException>(value) { condition("[{bitsSet: $value}]") }
+        }
+        for (mapping in listOf("{}", "{bits: 15}", "{bitsSet: 15, caselessPrefix: 'a'}")) {
+            assertFailsWith<IllegalArgumentException>(mapping) { condition("[$mapping]") }
+        }
+    }
+
+    @Test
+    fun `Bit mask needs its own wildcard position and a nonzero value`() {
+        fun misplaced(position: Int, scalar: IPrimitiveVal? = null, prefixes: Map<Int, String> = emptyMap()) {
+            val error = assertFailsWith<IllegalArgumentException> {
+                ArgPattern(listOf(scalar), prefixes, bitMasksByPosition = mapOf(position to 1L))
+            }
+            assertEquals("Bit mask at position $position needs a wildcard position of the pattern", error.message)
+        }
+        misplaced(-1)
+        misplaced(1)
+        misplaced(0, scalar = NullVal)
+        misplaced(0, prefixes = mapOf(0 to "a"))
+        val zero = assertFailsWith<IllegalArgumentException> {
+            ArgPattern(listOf(null, null), bitMasksByPosition = mapOf(1 to 0L))
+        }
+        assertEquals("Bit mask at position 1 is zero", zero.message)
+    }
+
+    @Test
+    fun `a copied pattern remains the same key and every constraint contributes to identity`() {
+        val yaml = "[1, {bitsSet: 1}, _, {caselessPrefix: a}, {bitsSet: 3}]"
+        val pattern = assertNotNull(condition(yaml))
+        assertEquals(listOf(0, 1, 3, 4), pattern.positions)
+        val byPattern = hashMapOf(pattern to "entry")
+        val copy = pattern.copy()
+        assertEquals(pattern, copy)
+        assertEquals(pattern.hashCode(), copy.hashCode())
+        assertEquals("entry", byPattern[copy])
+        assertEquals(1, hashSetOf(pattern, copy).size)
+        val fresh = assertNotNull(condition(yaml))
+        assertEquals("entry", byPattern[fresh])
+        assertNotSame(pattern.expected, fresh.expected)
+        assertNotSame(pattern.caselessPrefixes, fresh.caselessPrefixes)
+        assertNotSame(pattern.bitMasksByPosition, fresh.bitMasksByPosition)
+        assertEquals(null, byPattern[pattern.copy(expected = listOf(IntVal(2), null, null, null, null))])
+        assertEquals(null, byPattern[pattern.copy(caselessPrefixes = mapOf(3 to "b"))])
+        assertEquals(null, byPattern[pattern.copy(bitMasksByPosition = mapOf(1 to 1L, 4 to 7L))])
+    }
+
+    @Test
+    fun `negative Bit masks include the sign bit`() {
+        val all = ArgPattern(listOf(null), bitMasksByPosition = mapOf(0 to -1L))
+        assertEquals(true, all.matches(listOf(IntVal(-1))))
+        assertEquals(false, all.matches(listOf(IntVal(15))))
+        val sign = all.copy(bitMasksByPosition = mapOf(0 to Long.MIN_VALUE))
+        assertEquals(true, sign.matches(listOf(IntVal(Long.MIN_VALUE))))
+        assertEquals(false, sign.matches(listOf(IntVal(Long.MAX_VALUE))))
+    }
+
+    @Test
+    fun `matches distinguishes a short call from an unknown Bit mask argument`() {
+        val pattern = ArgPattern(listOf(IntVal(1), null), bitMasksByPosition = mapOf(1 to 15L))
+        assertEquals(false, pattern.matches(listOf(IntVal(1))))
+        assertEquals(null, pattern.matches(listOf(IntVal(1), null)))
+        assertEquals(false, pattern.matches(listOf(IntVal(2), null)))
+        assertEquals(false, pattern.matches(listOf(null, IntVal(1))))
+        assertEquals(false, pattern.matchesAlternatives(listOf(setOf(IntVal(2)), setOf(null))))
+    }
+
+    @Test
+    fun `Bit mask alternatives ignore known prefixes and use defaults only on omission`() {
+        val pattern = ArgPattern(listOf(null, null), bitMasksByPosition = mapOf(1 to 15L))
+        assertEquals(listOf(1), pattern.positions)
+        val defaults = listOf(null, IntVal(15))
+        for (prefixes in listOf(emptyList(), listOf(null, setOf("15")))) {
+            fun outcome(vararg flags: IPrimitiveVal?) =
+                pattern.matchesAlternatives(listOf(null, flags.toSet()), defaults, prefixes)
+            assertEquals(true, outcome(IntVal(15), IntVal(143)))
+            assertEquals(false, outcome(IntVal(1), IntVal(2)))
+            assertEquals(null, outcome(IntVal(15), IntVal(1)))
+            assertEquals(null, outcome(null))
+            assertEquals(null, outcome(IntVal(15), Unsure.ANY))
+            assertEquals(null, outcome())
+        }
+        for (omitted in listOf(listOf(null, null), listOf(null))) {
+            assertEquals(true, pattern.matchesAlternatives(omitted, defaults))
+            assertEquals(false, pattern.matchesAlternatives(omitted, defaults = listOf(null, IntVal(0))))
+            assertEquals(false, pattern.matchesAlternatives(omitted))
+        }
     }
 
     private val location = ArgPattern(listOf(null), mapOf(0 to "Location:"))

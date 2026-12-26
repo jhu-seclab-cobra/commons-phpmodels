@@ -2,6 +2,7 @@ package edu.jhu.cobra.commons.phpmodels
 
 import edu.jhu.cobra.commons.value.StrVal
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -55,6 +56,22 @@ internal class ModelLoaderTest {
         assertEquals(ReturnKind.STR, model.body.returns)
         assertEquals(listOf(Propagation(from = Port.Argument(0), to = Port.Return)), model.body.propagation)
         assertEquals(listOf(SinkDecl(Port.Argument(0), VulnTypeId("sqli"))), model.body.sinks)
+    }
+
+    @Test
+    fun `duplicate entries compare scalar prefix and Bit mask together`() {
+        fun entry(scalar: Int = 1, prefix: String = "a", mask: String = "1") =
+            """
+            - subject: {function: f}
+              when: [$scalar, {caselessPrefix: '$prefix'}, {bitsSet: $mask}]
+              returns: any
+            """.trimIndent()
+        val first = entry()
+        val duplicate = assertFailsWith<IllegalArgumentException> { load("$first\n${entry(mask = "0x01")}") }
+        assertContains(duplicate.message.orEmpty(), "Duplicate entry for function f under condition")
+        for (other in listOf(entry(scalar = 2), entry(prefix = "b"), entry(mask = "3"))) {
+            assertEquals(2, load("$first\n$other").size, other)
+        }
     }
 
     @Test

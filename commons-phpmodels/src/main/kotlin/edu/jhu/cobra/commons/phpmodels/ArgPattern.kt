@@ -3,6 +3,7 @@ package edu.jhu.cobra.commons.phpmodels
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.databind.JsonNode
 import edu.jhu.cobra.commons.value.IPrimitiveVal
+import edu.jhu.cobra.commons.value.IntVal
 import edu.jhu.cobra.commons.value.StrVal
 import edu.jhu.cobra.commons.value.Unsure
 import edu.jhu.cobra.commons.value.asciiFold
@@ -10,27 +11,28 @@ import edu.jhu.cobra.commons.value.asciiFold
 // Design: docs/design-conditions.md#argpattern
 
 /**
- * One decoded `when:` condition of a model entry: per argument position the
- * scalar the argument must equal, the caseless prefix a string argument must
- * start with, or the wildcard `_` where the position does not matter.
- * Equality covers both fields — two entries carrying equal patterns state
- * alternatives of the same key.
+ * One decoded `when:` Condition of a Model entry. Each argument position specifies a scalar the argument must
+ * equal, a Caseless prefix a string must start with, the bits an integer must have set, or a wildcard `_`.
  *
- * @property expected Position `i` holds the scalar argument `i` must equal,
- *   or null for a wildcard or a caseless prefix position.
- * @property caselessPrefixes The text a string argument at a position must
- *   start with, compared under ASCII case folding, by position.
- * @throws IllegalArgumentException If the pattern is empty, constrains no
- *   position, holds an [Unsure], or gives a caseless prefix that is empty,
- *   lies outside [expected] or shares its position with a scalar.
+ * Equality and hashing cover all three fields. The constructor retains the supplied collections. Keep them
+ * read-only for the lifetime of this pattern, its shallow copies and every key that shares them.
+ *
+ * @property expected The scalar required at each position, or null for a wildcard, Caseless prefix or Bit mask.
+ * @property caselessPrefixes The required nonempty text by zero-based position, compared under ASCII case folding.
+ * @property bitMasksByPosition The required bits by zero-based position, each mask a non-zero 64-bit integer.
+ *   An integer must have all indicated bits set, including the sign bit for a negative mask. Empty by default.
+ * @throws IllegalArgumentException If the pattern is empty, constrains no position, contains an [Unsure],
+ *   has an empty Caseless prefix or a zero Bit mask, or places a prefix or mask outside [expected] or at
+ *   a position occupied by another constraint.
  */
 public data class ArgPattern(
     val expected: List<IPrimitiveVal?>,
     val caselessPrefixes: Map<Int, String> = emptyMap(),
+    val bitMasksByPosition: Map<Int, Long> = emptyMap(),
 ) {
     init {
         require(expected.isNotEmpty()) { "Condition pattern is empty" }
-        require(expected.any { it != null } || caselessPrefixes.isNotEmpty()) {
+        require(expected.any { it != null } || caselessPrefixes.isNotEmpty() || bitMasksByPosition.isNotEmpty()) {
             "Condition pattern holds only wildcards"
         }
         require(expected.none { it is Unsure }) { "Condition pattern holds an unsure value" }
@@ -40,14 +42,20 @@ public data class ArgPattern(
             }
             require(prefix.isNotEmpty()) { "Caseless prefix at position $position is empty" }
         }
+        for ((position, mask) in bitMasksByPosition) {
+            require(position in expected.indices && expected[position] == null && position !in caselessPrefixes) {
+                "Bit mask at position $position needs a wildcard position of the pattern"
+            }
+            require(mask != 0L) { "Bit mask at position $position is zero" }
+        }
     }
 
-    /** The constrained positions in order, for the entry-level arity check. */
+    /** The constrained positions in ascending order, for the entry-level arity check. */
     public val positions: List<Int>
-        get() = expected.indices.filter { expected[it] != null || it in caselessPrefixes }
+        get() = expected.indices.filter { expected[it] != null || it in caselessPrefixes || it in bitMasksByPosition }
 
     /**
-     * Matches this condition against the arguments of one call.
+     * Matches this Condition against the arguments of one call without applying defaults.
      *
      * @param actual The call's arguments by position; null or [Unsure] marks an unknown argument.
      * @return `false` when the pattern is longer than [actual] or a known argument fails its position;
@@ -60,21 +68,19 @@ public data class ArgPattern(
     }
 
     /**
-     * Matches this condition against a call whose arguments each hold a set of alternatives. A constrained position
-     * holds when every alternative holds, fails when all fail, and is undecidable otherwise; the positions stay
-     * independent, so no combination of alternatives across positions is formed. At a caseless prefix position each
-     * unknown alternative is compared with every known prefix of that position. An omitted position, including one
-     * past the end of [actual], is read as the default the callable declares there, as PHP binds it.
+     * Matches this Condition against independent sets of alternatives. A nonempty set holds when every
+     * alternative holds and fails when all fail. Empty, mixed or undecided sets are undecidable. At a
+     * Caseless prefix position each unknown alternative is compared with every known prefix of that position.
+     * An omitted position, including one past the end of [actual], uses the declared default if present.
      *
      * @param actual The call's alternatives by position; a null entry marks an omitted argument, an alternative that
      *   is null or [Unsure] an unknown one. A position this pattern leaves as a wildcard is not read.
      * @param defaults The scalar default the callable declares at each position, null where it declares none.
      * @param knownPrefixes By position, the constant text each unknown alternative is known to start with, one entry
-     *   per unknown alternative; read only at a caseless prefix position. A position without entries reads its
-     *   unknown alternatives as starting with no known text.
-     * @return `false` when a constrained position is omitted and has no declared default, or every alternative of a
-     *   constrained position fails it; `true` when every alternative of every constrained position satisfies it;
-     *   `null` otherwise.
+     *   per unknown alternative. Looked up for each supplied constrained position, but used only for a
+     *   Caseless prefix. Without known text an unknown alternative remains undecidable.
+     * @return `false` if any constrained position fails, including an omission without a default,
+     *   `true` if all hold, and `null` otherwise.
      */
     public fun matchesAlternatives(
         actual: List<Set<IPrimitiveVal?>?>,
@@ -134,10 +140,12 @@ public data class ArgPattern(
         position: Int,
     ): Boolean? {
         val prefix = caselessPrefixes[position]
+        val mask = bitMasksByPosition[position]
         return when {
             argument == null || argument is Unsure -> null
-            prefix == null -> argument == expected[position]
-            else -> argument is StrVal && argument.core.asciiFold().startsWith(prefix.asciiFold())
+            mask != null -> argument is IntVal && (argument.core and mask) == mask
+            prefix != null -> argument is StrVal && argument.core.asciiFold().startsWith(prefix.asciiFold())
+            else -> argument == expected[position]
         }
     }
 
@@ -157,31 +165,38 @@ public data class ArgPattern(
     }
 
     public companion object {
+        // The Condition grammar fixes the wildcard and the two mapping keys.
         private const val WILDCARD = "_"
         private const val CASELESS_PREFIX = "caselessPrefix"
+        private const val BITS_SET = "bitsSet"
 
-        // The sequence arrives as raw tree nodes so each element narrows by
-        // its YAML shape (impl.md); a sequence element, or a mapping other
-        // than `{caselessPrefix: text}`, is rejected.
+        // Keep the integer node intact until the range check. Ordinary scalars can widen to floating point.
         @JvmStatic
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
-        internal fun decode(elements: List<JsonNode>): ArgPattern =
-            ArgPattern(
-                elements.map { if (it.isObject) null else scalarOf(it) },
-                elements.withIndex().filter { it.value.isObject }.associate { (position, node) ->
-                    position to caselessPrefixOf(node)
-                },
-            )
+        internal fun decode(elements: List<JsonNode>): ArgPattern {
+            val prefixes = HashMap<Int, String>()
+            val masks = HashMap<Int, Long>()
+            val expected = elements.mapIndexed { position, node ->
+                if (!node.isObject) return@mapIndexed scalarOf(node)
+                val prefix = node.path(CASELESS_PREFIX)
+                val mask = node.path(BITS_SET)
+                when {
+                    node.size() != 1 -> invalidMapping(node)
+                    prefix.isTextual -> prefixes[position] = prefix.textValue()
+                    mask.isIntegralNumber && mask.canConvertToLong() -> masks[position] = mask.longValue()
+                    else -> invalidMapping(node)
+                }
+                null
+            }
+            return ArgPattern(expected, caselessPrefixes = prefixes, bitMasksByPosition = masks)
+        }
 
         private fun scalarOf(node: JsonNode): IPrimitiveVal? =
             if (node.isTextual && node.textValue() == WILDCARD) null else node.toPhpScalar("Condition element")
 
-        private fun caselessPrefixOf(node: JsonNode): String {
-            val text = node.get(CASELESS_PREFIX)
-            require(node.size() == 1 && text != null && text.isTextual) {
-                "Condition element must be a scalar or {$CASELESS_PREFIX: text}, got: $node"
-            }
-            return text.textValue()
-        }
+        private fun invalidMapping(node: JsonNode): Nothing =
+            throw IllegalArgumentException(
+                "Condition element must be a scalar, {$CASELESS_PREFIX: text} or {$BITS_SET: integer}, got: $node",
+            )
     }
 }

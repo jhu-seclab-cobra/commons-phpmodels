@@ -102,6 +102,19 @@ internal class ModelEntryTest {
     }
 
     @Test
+    fun `a Bit mask is checked against a fixed parameter count only with a signature`() {
+        val pattern = ArgPattern(listOf(null, null, null), bitMasksByPosition = mapOf(2 to 15L))
+        val entry = ModelEntry(FunctionSubject("f"), condition = pattern, body = returns)
+        assertEquals(listOf(2), entry.condition?.positions)
+        val params = listOf(ParameterInfo("a", DeclaredType("int")), ParameterInfo("b", DeclaredType("int")))
+        val signature = callable.copy(params = params)
+        val failure = assertFailsWith<IllegalArgumentException> { entry.copy(signature = signature) }
+        assertEquals("Entry for ${entry.subject} names argument(2) beyond its 2-parameter signature", failure.message)
+        val last = pattern.copy(bitMasksByPosition = mapOf(1 to 15L))
+        assertEquals(last, entry.copy(condition = last, signature = signature).condition)
+    }
+
+    @Test
     fun `explicit source site on a non-callable subject is rejected`() {
         val sited = ModelBody(sources = listOf(SourceDecl(setOf(SourceKindId("remote")), at = Port.Argument(0))))
         assertFailsWith<IllegalArgumentException> { ModelEntry(VariableSubject("_GET"), body = sited) }

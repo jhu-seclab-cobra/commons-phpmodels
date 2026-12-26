@@ -123,6 +123,8 @@ internal class ModelEntryArityTest {
                 """.trimIndent(),
             )
         assertEquals(listOf(SinkDecl(Port.Argument(9), VulnTypeId("sqli"))), model.body.sinks)
+        val masked = loadModel("- subject: {function: foo}\n  when: [_, _, {bitsSet: 15}]\n  returns: any")
+        assertEquals(listOf(2), masked.condition?.positions)
     }
 
     @Test
@@ -174,6 +176,7 @@ internal class ModelEntryArityTest {
                 """
                 - subject:
                     function: sprintf
+                  when: [_, _, {bitsSet: 15}]
                   signature:
                     params:
                       - name: format
@@ -188,6 +191,8 @@ internal class ModelEntryArityTest {
                 """.trimIndent(),
             )
         assertEquals(listOf(SinkDecl(Port.Argument(5), VulnTypeId("sqli"))), model.body.sinks)
+        assertEquals(listOf(2), model.condition?.positions)
+        assertEquals(Int.MAX_VALUE, (model.signature as SignatureInfo.CallableSignature).maxArguments)
     }
 
     @Test

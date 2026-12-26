@@ -22,7 +22,7 @@
 
 - [@jackson] A creator parameter typed `List<JsonNode>` under `@JsonCreator(mode = DELEGATING)` receives a YAML sequence element by element; a mapping (`when: {a: 1}`) or a bare scalar (`when: true`) in that position fails with `MismatchedInputException` ("Cannot deserialize value of type `ArrayList<JsonNode>` from Object value" / "from Boolean value"), so the sequence shape needs no check in the creator.
 
-- [@commons-value] `IPrimitiveVal` is a sealed interface over `StrVal(core: String)`, `IntVal(core: Long)`, `FloatVal(core: Double)` (data classes), `BoolVal` (private constructor; `BoolVal(value)` companion `invoke` returns the `T`/`F` singleton), `NullVal` (data object), and the `Unsure` enum. Equality is structural per class and never across classes: `IntVal(1) != FloatVal(1.0)`. `ArgPattern` stores `IPrimitiveVal?` and compares with `==`.
+- [@commons-value] `IPrimitiveVal` is a sealed interface over `StrVal(core: String)`, `IntVal(core: Long)`, `FloatVal(core: Double)` (data classes), `BoolVal` (private constructor; `BoolVal(value)` companion `invoke` returns the `T`/`F` singleton), `NullVal` (data object), and the `Unsure` enum. Equality is structural per class and never across classes: `IntVal(1) != FloatVal(1.0)`. `ArgPattern` compares expected scalars with `==`.
 
 - [@jackson-kotlin] `Map<String, String>` with a null-valued key (`html:`) decodes to a map holding `null` — jackson-module-kotlin enforces non-nullability on creator parameters only, never on collection elements or map values (`KotlinFeature.StrictNullChecks` is off). `VocabularyMappingLoader` decodes into `Map<String, String?>` and rejects the null itself.
 
@@ -63,11 +63,12 @@
 - Malformed port string (creator throws `IllegalArgumentException`); Rejected at decode; `ValueInstantiationException`.
 - Synonym port-pair spellings; All four spellings (`from`/`input`/`to`/`output`) as nullable creator parameters; a require-exactly-one check per side; `ValueInstantiationException` on a doubled or missing side.
 - `@JsonAlias` for the synonym pair; Unusable: a mapping naming both spellings decodes silently, later key overwriting the earlier; the invalid form is not rejected by that external API.
-- A `JsonNode` creator parameter preserves scalar types for Conditions and checks. The scalar reader rejects mappings and sequences. The Condition decoder reads a [Caseless prefix](design-conditions.md#argpattern) mapping before scalar conversion.
+- A `JsonNode` creator parameter preserves scalar types for Conditions and checks. The scalar reader rejects mappings and sequences. The Condition decoder decodes [Caseless prefix and Bit mask mappings](design-conditions.md#argpattern) separately from scalars.
 - Non-null `JsonNode` creator parameter (`ArgumentCheck.accepts`); An explicit YAML `null` arrives as a `NullNode` and reads as the null scalar; an absent key fails as a missing creator parameter (`ArgumentCheckTest`); `MismatchedInputException`.
-- For integral nodes, `canConvertToLong()` guards `longValue()` against truncation. Wider integers follow the floating-point path through `doubleValue()`, which can lose precision.
+- For `bitsSet` require `isIntegralNumber && canConvertToLong()` before `longValue()`. YAML `0x0F` and `017` both give 15. Only ordinary scalars widen out-of-range integers through `doubleValue()`, which can lose precision.
 - Optional `when` field (`@JsonProperty("when")`, nullable `ArgPattern`) on the entry creator; Decodes a sequence when present, stays null when absent.
-- `ArgPattern` rejects empty or unconstrained patterns and invalid prefix positions. Its decoder rejects nested sequences and mappings other than a single textual `caselessPrefix` field. These failures surface as `ValueInstantiationException` during binding.
+- `ArgPattern` rejects empty or unconstrained patterns, misplaced constraints, empty prefixes and zero masks. Its decoder rejects nested sequences and mappings other than a single textual `caselessPrefix` field or a single integral `bitsSet` field within 64 bits.
+- A nested sequence fails scalar conversion. An invalid mapping fails the mapping check. Jackson wraps either reason in `ValueInstantiationException`. A repeated `bitsSet` fails duplicate detection before binding. `ModelYaml` preserves the Jackson cause in `IllegalArgumentException` with the prefix `Malformed model document:`.
 - Sealed interface + `@JsonTypeInfo(Id.NAME, As.WRAPPER_OBJECT)` + `@JsonSubTypes`; One-key mapping (`function: strlen`) routes the wrapper key to the named subtype's delegating string creator.
 - Unknown wrapper key (`trait: foo`); Rejected; `InvalidTypeIdException`.
 - `@JsonTypeInfo(use = Id.NONE)` on a sealed subtype of the wrapper-routed interface; A position typed by the subtype (`Set<ClassSubject>`) decodes the bare scalar through the subtype's delegating creator; a position typed by the interface keeps the wrapper routing.

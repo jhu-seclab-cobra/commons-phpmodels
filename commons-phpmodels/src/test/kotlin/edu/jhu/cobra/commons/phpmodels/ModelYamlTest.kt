@@ -1,9 +1,13 @@
 package edu.jhu.cobra.commons.phpmodels
 
+import com.fasterxml.jackson.core.JsonParseException
 import com.fasterxml.jackson.core.JsonProcessingException
+import com.fasterxml.jackson.databind.JsonMappingException
 import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.exc.ValueInstantiationException
 import com.fasterxml.jackson.module.kotlin.jacksonTypeRef
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -69,6 +73,34 @@ internal class ModelYamlTest {
     @Test
     fun `duplicate key is rejected`() {
         assertFailsWith<IllegalArgumentException> { strings("a: 1\na: 2\n") }
+    }
+
+    private fun conditionFailure(element: String): JsonProcessingException {
+        val error = assertFailsWith<IllegalArgumentException> {
+            loadModel("- subject: {function: f}\n  when: [$element]\n  returns: any")
+        }
+        val cause = assertIs<JsonProcessingException>(error.cause)
+        assertEquals("Malformed model document: ${cause.originalMessage}", error.message)
+        return cause
+    }
+
+    @Test
+    fun `a nested sequence and a bad mapping preserve distinct Condition errors`() {
+        val sequence = assertIs<ValueInstantiationException>(conditionFailure("[1, 2]"))
+        assertEquals("Condition element must be a scalar, got: [1,2]", sequence.cause?.message)
+        val mapping = assertIs<ValueInstantiationException>(conditionFailure("{bitsSet: '15'}"))
+        val node = """{"bitsSet":"15"}"""
+        assertEquals(
+            "Condition element must be a scalar, {caselessPrefix: text} or {bitsSet: integer}, got: $node",
+            mapping.cause?.message,
+        )
+    }
+
+    @Test
+    fun `a repeated bitsSet field fails during parsing before Condition decoding`() {
+        val mapping = assertIs<JsonMappingException>(conditionFailure("{bitsSet: 1, bitsSet: 2}"))
+        val duplicate = assertIs<JsonParseException>(mapping.cause)
+        assertContains(duplicate.originalMessage, "Duplicate field 'bitsSet'")
     }
 
     @Test
