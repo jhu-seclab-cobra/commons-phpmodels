@@ -88,7 +88,7 @@ vocabulary mapping (consumer-supplied) ── translates a set's names ───
 - Relationships: one Section of a Model; describes the Matching Subject.
 
 **[Condition](glossary/glossary-models.md#condition)** — Role: Selects the calls to which a Model applies.
-- Scope: A Condition tests scalar equality or a [Caseless prefix](glossary/glossary-models.md#caseless-prefix). Only alternatives matching uses declared scalar defaults for omitted constrained positions. The consumer decides how to use undecidable outcomes.
+- Scope: A Condition tests scalar equality, a [Caseless prefix](glossary/glossary-models.md#caseless-prefix) or a [Bit mask](glossary/glossary-models.md#bit-mask). Only alternatives matching uses declared scalar defaults for omitted constrained positions. The consumer decides how to use undecidable outcomes.
 - Relationships: attaches to a Model entry; an entry without one is the
   subject's unconditional statement; several entries for one subject are
   alternatives.

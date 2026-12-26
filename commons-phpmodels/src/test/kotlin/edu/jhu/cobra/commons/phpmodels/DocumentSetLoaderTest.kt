@@ -1,12 +1,16 @@
 package edu.jhu.cobra.commons.phpmodels
 
+import com.fasterxml.jackson.databind.JsonMappingException
 import edu.jhu.cobra.commons.phpmodels.DocumentSetFixtures.PROVENANCE
 import edu.jhu.cobra.commons.phpmodels.DocumentSetFixtures.VOCABULARY
 import edu.jhu.cobra.commons.phpmodels.DocumentSetFixtures.context
 import edu.jhu.cobra.commons.phpmodels.DocumentSetFixtures.mapping
 import edu.jhu.cobra.commons.phpmodels.DocumentSetFixtures.opener
 import edu.jhu.cobra.commons.phpmodels.DocumentSetFixtures.sink
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -87,6 +91,36 @@ internal class DocumentSetLoaderTest {
             }
         assertEquals("bad.yaml", failure.path)
         assertIs<IllegalArgumentException>(failure.cause)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "1 | [_, {bitsSet: '15'}] | returns: any | Condition element must be a scalar",
+        "1 | [_, {bitsSet: 0}] | returns: any | Bit mask at position 1 is zero",
+        "1 | [_, {bitsSet: 1, bitsSet: 2}] | returns: any | Duplicate field 'bitsSet'",
+        "2 | [_, _, {bitsSet: 15}] | signature: {params: [{name: a, type: int}, {name: b, type: int}], " +
+            "returnType: int} | argument(2) beyond its 2-parameter signature",
+        delimiter = '|',
+    )
+    fun `invalid bitsSet names the document entry and when position`(
+        position: Int,
+        pattern: String,
+        section: String,
+        reason: String,
+    ) {
+        val document = "[{subject: {function: g}, returns: any}, {subject: {function: f}, when: $pattern, $section}]"
+        val failure = assertFailsWith<DocumentSetException> {
+            DocumentSetLoader.load(opener("index.txt" to "bad.yaml", "bad.yaml" to document))
+        }
+        val malformed = assertIs<IllegalArgumentException>(failure.cause)
+        val mapping = assertIs<JsonMappingException>(malformed.cause)
+        assertEquals("Malformed model document: ${mapping.originalMessage}", malformed.message)
+        assertContains(mapping.cause?.message.orEmpty(), reason)
+        val message = failure.message.orEmpty()
+        assertContains(message, "bad.yaml")
+        assertContains(message, "entry 1", message = mapping.message)
+        assertContains(message, "when[$position]")
+        assertContains(message, malformed.message.orEmpty())
     }
 
     @Test

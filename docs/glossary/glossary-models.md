@@ -50,13 +50,18 @@
 - **Source:** `SignatureInfo.kt` `SignatureInfo`
 
 ### Condition
-- **Definition:** An argument pattern that constrains positions by scalar equality or an ASCII case-insensitive prefix and leaves wildcard positions unconstrained.
+- **Definition:** An argument pattern that constrains positions by scalar equality, an ASCII case-insensitive prefix or a set of required bits, and leaves wildcard positions unconstrained.
 - **Example:** `when: [_, false]` → a Condition constraining only the second argument.
 - **Source:** `ArgPattern.kt` `ArgPattern`; `docs/model-conditions.md`
 
 ### Caseless prefix
 - **Definition:** The required beginning of a string argument, compared by folding ASCII uppercase letters in both strings to lowercase.
 - **Example:** `when: [{caselessPrefix: 'Location:'}]` → holds for the argument `location: /home`, fails for `X-To: /home`.
+- **Source:** `ArgPattern.kt` `ArgPattern`; `docs/model-conditions.md`
+
+### Bit mask
+- **Definition:** The bits an integer argument must all have set, as a non-zero 64-bit integer.
+- **Example:** `when: [_, {bitsSet: 15}]` → holds for the second argument `143`, fails for `1`.
 - **Source:** `ArgPattern.kt` `ArgPattern`; `docs/model-conditions.md`
 
 ### Value unit

@@ -1,5 +1,7 @@
 package edu.jhu.cobra.commons.phpmodels
 
+import com.fasterxml.jackson.databind.JsonMappingException
+
 // Design: docs/design-sets.md#documentsetloader
 
 /**
@@ -131,8 +133,19 @@ public object DocumentSetLoader {
         return try {
             input.use(ModelLoader::load)
         } catch (failure: IllegalArgumentException) {
-            throw DocumentSetException(path, "listed document is malformed: ${failure.message}", failure)
+            val location = conditionLocation(failure.cause)
+            throw DocumentSetException(path, "listed document is malformed$location: ${failure.message}", failure)
         }
+    }
+
+    // A parse failure carries the element index in Jackson's path. Later checks supply it themselves.
+    private fun conditionLocation(cause: Throwable?): String {
+        if (cause !is JsonMappingException) return ""
+        val path = cause.path
+        val entry = path.firstOrNull()?.index?.takeIf { it >= 0 }
+        val position = (cause.cause as? ConditionElementException)?.position
+            ?: path.getOrNull(2)?.index?.takeIf { path[1].fieldName == "when" && it >= 0 }
+        return if (entry != null && position != null) " at entry $entry, when[$position]" else ""
     }
 
     private fun verify(

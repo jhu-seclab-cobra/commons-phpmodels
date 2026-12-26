@@ -122,8 +122,12 @@ public data class ModelEntry(
     private fun validateArity(callable: CallableSignature) {
         val limit = callable.maxArguments
         val beyond = namedArgumentPorts().firstOrNull { it.position >= limit }
-        require(beyond == null) {
-            "Entry for $subject names $beyond beyond its $limit-parameter signature"
+        if (beyond != null) {
+            val message = "Entry for $subject names $beyond beyond its $limit-parameter signature"
+            if (beyond.position in condition?.positions.orEmpty()) {
+                throw ConditionElementException(beyond.position, message)
+            }
+            throw IllegalArgumentException(message)
         }
         val trailing = body.callbacks.orEmpty().mapNotNull { it.callable as? CallbackSelector.Trailing }
             .firstOrNull { it.distance > limit }

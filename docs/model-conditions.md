@@ -3,7 +3,7 @@
 ## Entities
 
 - **[Condition](glossary/glossary-models.md#condition)** constrains argument positions of one Model; `_` leaves a position unconstrained.
-- A constrained position states either one expected scalar the argument equals or one [Caseless prefix](glossary/glossary-models.md#caseless-prefix) a string argument starts with.
+- A constrained position states one expected scalar the argument equals, one [Caseless prefix](glossary/glossary-models.md#caseless-prefix) a string argument starts with, or one [Bit mask](glossary/glossary-models.md#bit-mask) whose bits an integer argument has set.
 - A Model with a Condition is a complete alternative for that pattern; its Sections are not deltas over another entry.
 - A Model without a Condition supplies the consumer's unconditional alternative.
 - The consumer supplies its knowledge of call arguments; the library compares that knowledge with the Condition. For an unknown argument that knowledge may include the constant text the argument is known to start with.
@@ -13,12 +13,14 @@
 | From | To | Cardinality | Meaning |
 |------|----|-------------|---------|
 | Matching Subject | Model with a Condition | 1:N | Alternatives describing one subject |
-| Condition | Constrained argument position | 1:N | Equality to one expected Primitive Value, or a start with one Caseless prefix |
+| Condition | Constrained argument position | 1:N | Equality to one expected Primitive Value, a start with one Caseless prefix, or every bit of one Bit mask set |
 | Model | Condition | 1:0..1 | The entry's optional argument constraint |
 
 ## State Model
 
-One argument satisfies its position as follows. A known argument satisfies an expected scalar when it equals it, and a Caseless prefix when it is a string that starts with the prefix after both fold the ASCII letters `A`-`Z` to lower case; a known argument of another type fails a Caseless prefix. An unknown argument is undecidable, except at a Caseless prefix position when the consumer supplies the constant text the argument starts with: once that text is at least as long as the prefix it decides as a known string does; while it is shorter, a text the folded prefix starts with is undecidable and any other text fails.
+A known argument satisfies an expected scalar when it equals it. A Caseless prefix requires a string that starts with the prefix after ASCII folding. A known argument satisfies a Bit mask when it is an integer that has every bit of the mask set. Extra set bits are allowed. A known argument of another type fails a Bit mask.
+
+An unknown argument is undecidable at a scalar or Bit mask position. At a Caseless prefix position the consumer may supply the constant text the argument starts with. Once that text is at least as long as the prefix it decides as a known string does. A shorter folded start of the prefix is undecidable and any other text fails.
 
 | Outcome | Condition |
 |---------|-----------|
@@ -38,7 +40,10 @@ An alternatives match reads omitted constrained positions from the supplied scal
 
 - Only function and method Models admit a Condition.
 - A Condition has at least one position and at least one constrained position.
-- An expected scalar is a Primitive Value other than Uncertain Value; a Caseless prefix is nonempty text; any other nested list or map is invalid.
+- A position states at most one of an expected scalar, a Caseless prefix and a Bit mask.
+- An expected scalar is a Primitive Value other than Uncertain Value.
+- A Caseless prefix is nonempty text. A Bit mask is a non-zero integer within the signed 64-bit range. Bit 63 participates like every other bit.
+- Only a Caseless prefix or a Bit mask may be a mapping. Nested lists are invalid.
 - A Caseless prefix folds only the ASCII letters, as PHP folds names byte-wise; a byte at or above `0x80` compares as it is.
 - Scalar equality preserves the concrete Value form: integer one and floating-point one are unequal.
 - Each Model satisfies its section invariants independently.

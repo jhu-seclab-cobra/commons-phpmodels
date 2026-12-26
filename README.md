@@ -6,7 +6,7 @@
 [![last commit](https://img.shields.io/github/last-commit/jhu-seclab-cobra/commons-phpmodels)](https://github.com/jhu-seclab-cobra/commons-phpmodels/commits/main)
 [![JitPack](https://jitpack.io/v/jhu-seclab-cobra/commons-phpmodels.svg)](https://jitpack.io/#jhu-seclab-cobra/commons-phpmodels)
 ![Repo Size](https://img.shields.io/github/repo-size/jhu-seclab-cobra/commons-phpmodels)
-[![license](https://img.shields.io/github/license/jhu-seclab-cobra/commons-phpmodels)](./LICENSE)
+[![GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 
 > Commons — the shared vocabulary: one declarative model format every Cobra PHP analyzer reads and writes.
 
@@ -77,4 +77,8 @@ Agent-consumable documentation index at [docs/llms.txt](docs/llms.txt) (llmstxt.
 
 ## License
 
-GPL-2.0 — see [LICENSE](./LICENSE).
+[GPL-2.0-or-later](LICENSE)
+
+Copyright (C) 2026 samhsu-dev and JHU-SecLab
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
