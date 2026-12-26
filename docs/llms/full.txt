@@ -95,7 +95,7 @@ result
 ## Gotchas
 
 - Keep `expected`, `caselessPrefixes` and `bitMasksByPosition` read-only throughout the lifetime of the pattern, its shallow copies and any keys sharing them. Equality and hashing use all three fields.
-- Recompile JVM callers built against `ArgPattern(List, Map)` for `ArgPattern(List, Map, Map)`. Kotlin callers can omit both maps.
+- Recompile JVM callers of the `ArgPattern` constructor or `copy` built against `(List, Map)`, including calls that use default arguments. Kotlin callers can omit both maps. The third destructuring component, `component3()`, returns `bitMasksByPosition`.
 - An entry asserting nothing — no signature, empty body — is rejected at load.
 - `propagation`, `callbacks` and `characters` require `returns` after [signature completion](../model-declarations.md#invariants). Without a signature, supply `returns` explicitly.
 - A callable `signature` forbids explicit `returns` and supplies it from `returnType` when either `propagation` or `callbacks` is present. With callbacks alone, `characters.within` is valid. Each `characters.of` port needs a declared flow from that port into `return`.

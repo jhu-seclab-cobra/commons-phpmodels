@@ -53,8 +53,10 @@ the supplied collections and `copy()` is shallow. Keep all three collections
 read-only for the lifetime of the pattern, every copy and every key sharing
 them so that hash lookups remain stable.
 
-The trailing default preserves Kotlin source calls. The JVM constructor
-takes `(List, Map, Map)`. Recompile consumers built against `(List, Map)`.
+The trailing default preserves Kotlin source calls. Recompile JVM callers
+that construct or copy an `ArgPattern` because the constructor and `copy`
+both take `(List, Map, Map)` instead of `(List, Map)`. The third destructuring
+component, `component3()`, returns `bitMasksByPosition`.
 
 **Decoding:** the YAML form is a sequence of elements, `when: [_, 257]`.
 The creator reads the [scalar shapes](impl.md#design-specific) of the sequence.
