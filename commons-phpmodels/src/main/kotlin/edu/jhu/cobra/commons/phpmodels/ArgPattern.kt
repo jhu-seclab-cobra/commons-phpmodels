@@ -10,6 +10,9 @@ import edu.jhu.cobra.commons.value.asciiFold
 
 // Design: docs/design-conditions.md#argpattern
 
+// Jackson binds the entire sequence before validation, so its path stops before the failing element.
+internal class ConditionElementException(val position: Int, message: String) : IllegalArgumentException(message)
+
 /**
  * One decoded `when:` Condition of a Model entry. Each argument position specifies a scalar the argument must
  * equal, a Caseless prefix a string must start with, the bits an integer must have set, or a wildcard `_`.
@@ -40,13 +43,15 @@ public data class ArgPattern(
             require(position in expected.indices && expected[position] == null) {
                 "Caseless prefix at position $position needs a wildcard position of the pattern"
             }
-            require(prefix.isNotEmpty()) { "Caseless prefix at position $position is empty" }
+            if (prefix.isEmpty()) {
+                throw ConditionElementException(position, "Caseless prefix at position $position is empty")
+            }
         }
         for ((position, mask) in bitMasksByPosition) {
             require(position in expected.indices && expected[position] == null && position !in caselessPrefixes) {
                 "Bit mask at position $position needs a wildcard position of the pattern"
             }
-            require(mask != 0L) { "Bit mask at position $position is zero" }
+            if (mask == 0L) throw ConditionElementException(position, "Bit mask at position $position is zero")
         }
     }
 
@@ -177,25 +182,27 @@ public data class ArgPattern(
             val prefixes = HashMap<Int, String>()
             val masks = HashMap<Int, Long>()
             val expected = elements.mapIndexed { position, node ->
-                if (!node.isObject) return@mapIndexed scalarOf(node)
+                if (!node.isObject) return@mapIndexed scalarOf(node, position)
                 val prefix = node.path(CASELESS_PREFIX)
                 val mask = node.path(BITS_SET)
                 when {
-                    node.size() != 1 -> invalidMapping(node)
+                    node.size() != 1 -> invalidMapping(node, position)
                     prefix.isTextual -> prefixes[position] = prefix.textValue()
                     mask.isIntegralNumber && mask.canConvertToLong() -> masks[position] = mask.longValue()
-                    else -> invalidMapping(node)
+                    else -> invalidMapping(node, position)
                 }
                 null
             }
             return ArgPattern(expected, caselessPrefixes = prefixes, bitMasksByPosition = masks)
         }
 
-        private fun scalarOf(node: JsonNode): IPrimitiveVal? =
-            if (node.isTextual && node.textValue() == WILDCARD) null else node.toPhpScalar("Condition element")
+        private fun scalarOf(node: JsonNode, position: Int): IPrimitiveVal? =
+            if (node.isTextual && node.textValue() == WILDCARD) null
+            else node.toPhpScalar("Condition element") { ConditionElementException(position, it) }
 
-        private fun invalidMapping(node: JsonNode): Nothing =
-            throw IllegalArgumentException(
+        private fun invalidMapping(node: JsonNode, position: Int): Nothing =
+            throw ConditionElementException(
+                position,
                 "Condition element must be a scalar, {$CASELESS_PREFIX: text} or {$BITS_SET: integer}, got: $node",
             )
     }

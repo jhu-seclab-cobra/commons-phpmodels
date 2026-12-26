@@ -12,14 +12,17 @@ import edu.jhu.cobra.commons.value.asciiFold
 // Design: docs/design-bodies.md#argumentcheck
 
 /** Reads one YAML scalar as the PHP scalar it spells; a mapping or sequence throws, naming [role] (impl.md). */
-internal fun JsonNode.toPhpScalar(role: String): IPrimitiveVal =
+internal inline fun JsonNode.toPhpScalar(
+    role: String,
+    invalid: (String) -> IllegalArgumentException = ::IllegalArgumentException,
+): IPrimitiveVal =
     when {
         isBoolean -> BoolVal(booleanValue())
         isIntegralNumber && canConvertToLong() -> IntVal(longValue())
         isNumber -> FloatVal(doubleValue())
         isNull -> NullVal
         isTextual -> StrVal(textValue())
-        else -> throw IllegalArgumentException("$role must be a scalar, got: $this")
+        else -> throw invalid("$role must be a scalar, got: $this")
     }
 
 /** The scalar a parameter default spells, or null for an unsupported spelling (design-declarations.md). */
