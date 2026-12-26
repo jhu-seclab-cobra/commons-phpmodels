@@ -8,9 +8,13 @@ private fun foldCase(char: Char): Char = if (char in 'A'..'Z') char.lowercaseCha
 // The number of the start state.
 private const val START = 0
 
-/** A [declared] state with the word it [kept], the prefix it [spelled] and the number of the [embedded] state. */
+/**
+ * A [declared] state with the [mode] it is read in, the word it [kept], the prefix it [spelled] and the number of the
+ * [embedded] state.
+ */
 private data class Position(
     val declared: String,
+    val mode: String?,
     val kept: String? = null,
     val spelled: String? = null,
     val embedded: Int? = null,
@@ -26,8 +30,10 @@ internal class TokenizerCompiler(
     private val words: Map<String, Set<String>> =
         declaration.words.mapValues { (_, set) -> set.map { it.map(::foldCase).joinToString("") }.toSet() }
 
+    private val firstMode: String? = declaration.modes.firstOrNull()
+
     fun compile(): TokenizerAutomaton {
-        val start = Position(declaration.start, embedded = languageOf(declaration.start)?.let { START })
+        val start = Position(declaration.start, firstMode, embedded = languageOf(declaration.start)?.let { START })
         val numbers = linkedMapOf(start to START)
         val unread = ArrayDeque(numbers.keys)
         val table =
@@ -45,6 +51,8 @@ internal class TokenizerCompiler(
         val positions = numbers.keys
         val unreached = declaration.states.keys - positions.map { it.declared }.toSet()
         require(unreached.isEmpty()) { "No text reaches the tokenizer states $unreached" }
+        val unreachedModes = declaration.modes - positions.mapNotNull { it.mode }.toSet()
+        require(unreachedModes.isEmpty()) { "No text reaches the tokenizer modes $unreachedModes" }
         return TokenizerAutomaton(
             names = positions.map(::nameOf),
             table = table.toTypedArray(),
@@ -57,8 +65,9 @@ internal class TokenizerCompiler(
     }
 
     private fun nameOf(at: Position): TokenizerState {
-        val word = listOfNotNull(at.declared, at.kept, at.spelled).joinToString(":")
-        return TokenizerState(embeddedState(at) { "$word+${it.name}" } ?: word)
+        val mode = if (at.mode == firstMode) "" else "@${at.mode}"
+        val outer = listOfNotNull(at.declared, at.kept, at.spelled).joinToString(":") + mode
+        return TokenizerState(embeddedState(at) { "$outer+${it.name}" } ?: outer)
     }
 
     private fun contextOf(at: Position): OutputContext? =
@@ -84,28 +93,32 @@ internal class TokenizerCompiler(
         val state = declaration.states.getValue(from.declared)
         val word = if (state.track == null) from.kept else from.spelled?.takeIf { it in spellable(state, from.kept) }
         val rule =
-            state.rules.firstOrNull { rule ->
-                rule.chars.contains(byte) && (rule.ifWord == null || word in words.getValue(rule.ifWord))
-            }
-        return enter(rule?.next ?: state.otherwise ?: from.declared, from, word, byte)
+            state.rules
+                .filter { it.ifMode == null || it.ifMode == from.mode }
+                .firstOrNull { it.chars.contains(byte) && (it.ifWord == null || word in words.getValue(it.ifWord)) }
+        val destination = rule?.next ?: state.otherwise ?: from.declared
+        // A rule that sets the mode drops the word that selected it.
+        val kept = if (rule?.mode == null) from.kept ?: word else null
+        return enter(destination, from.copy(kept = kept, mode = rule?.mode ?: from.mode), byte)
     }
 
-    // Entering a tracked state starts a new spelling with the entering byte; staying in it extends the old one. The
-    // embedded language goes on between two states that embed it and starts anew from any other state.
+    // The position after [byte]; [from] holds the word and the mode that [destination] takes over. Entering a tracked
+    // state starts a new spelling with the entering byte; staying in it extends the old one. The embedded language goes
+    // on between two states that embed it and starts anew from any other state.
     private fun enter(
         destination: String,
         from: Position,
-        word: String?,
         byte: Int,
     ): Position {
         val state = declaration.states.getValue(destination)
-        val kept = (from.kept ?: word).takeIf { state.keep }
+        val kept = from.kept.takeIf { state.keep }
         val folded = foldCase(byte.toChar())
         val spelled = if (destination == from.declared) from.spelled?.plus(folded) else folded.toString()
         val language = languageOf(destination)
         val read = if (language === languageOf(from.declared)) from.embedded else null
         return Position(
             declared = destination,
+            mode = from.mode,
             kept = kept,
             spelled = spelled?.takeIf { prefix -> spellable(state, kept).any { it.startsWith(prefix) } },
             embedded = language?.run { read?.let { table[it][byte] } ?: START },

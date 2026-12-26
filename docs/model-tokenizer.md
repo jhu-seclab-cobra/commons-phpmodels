@@ -15,9 +15,15 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
   *tracked* state carries the lowercased prefix of a word spelled since the
   state was entered, a state that *keeps* a word carries the word an earlier
   state spelled, and a state that *embeds* a language carries the state of that
-  language. Each combination that some text reaches is its own state, written
-  `name:kept:prefix+embedded` without the parts it does not carry. Identity is
-  the state name.
+  language. Every state carries the mode it is read in. Each combination that
+  some text reaches is its own state, written `name:kept:prefix@mode+embedded`
+  without the parts it does not carry and without the mode a text begins in.
+  Identity is the state name.
+- **[Tokenizer mode](glossary/glossary-vocabulary.md#tokenizer-mode)** — A part of the text in which the same declared states
+  have partly other rules, such as the content of an `<svg>` element, where the
+  text of a `<title>` element holds tags. A language lists its modes, and a text
+  begins in the first one; a language that lists none has no mode. The mode
+  changes only by a rule that sets it.
 - **[Embedded language](glossary/glossary-vocabulary.md#embedded-language)** — A language declared inside another
   one for content with its own lexical rules, such as JavaScript in a script
   block. It is declared like a Tokenizer language and has a name in the language
@@ -28,13 +34,14 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
   position is reached through several quoting forms has one target state per
   form; a language declares none when a value attacks at any place of the text.
 - **[Rule](glossary/glossary-vocabulary.md#rule)** — A byte class and a next state, optionally conditioned on the
-  word of the state. A state holds an ordered list of rules and an optional
-  *otherwise* state for a byte no rule matches; absent *otherwise*, an
-  unmatched byte keeps the state.
+  word of the state and on the mode. A rule can also set the mode. A state holds
+  an ordered list of rules and an optional *otherwise* state for a byte no rule
+  matches; absent *otherwise*, an unmatched byte keeps the state.
 - **[Word Set](glossary/glossary-vocabulary.md#word-set)** — A named list of words a tracked state matches, ignoring
   ASCII case. The word of a tracked state is the spelling since entry once it is
   a whole word of the set; the word of another state is the one it keeps. A rule
-  with an *if-word* set applies only while the word of the state is in that set.
+  with an *if-word* set applies only while the word of the state is in that set,
+  and a rule with an *if-mode* applies only in that mode.
 - **[Output context](glossary/glossary-vocabulary.md#output-context)** — The
   place in an HTML document a value is written into, as far as an encoding
   sanitizer depends on it: element content, an attribute value or a script
@@ -62,7 +69,7 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
 
 | Step | Condition | Result |
 |------|-----------|--------|
-| 1 | a rule of the state matches the byte and, for a rule with an *if-word* set, the word of the state is in that set | the rule's next state, in rule order |
+| 1 | a rule of the state matches the byte; with an *if-word* set, the word of the state is in that set; with an *if-mode*, the state is read in that mode | the rule's next state, in rule order |
 | 2 | no rule applies and the state declares *otherwise* | the *otherwise* state |
 | 3 | no rule applies and no *otherwise* | the same state |
 
@@ -73,6 +80,9 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
 - A state that keeps a word takes over the word the state before it keeps, or
   else the word of that state. A state that keeps a word and tracks a word set
   spells the kept word only.
+- The next state is read in the mode the rule sets, or else in the mode of the
+  state before it. A rule that sets the mode drops the word, so the next state
+  keeps none: the word selected the mode.
 - A move into a state that embeds a language from one that does not starts the
   embedded language at its Start State. A move between two states that embed the
   same language also reads the byte in it. A move to another state ends it.
@@ -80,15 +90,17 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
 
 ## Invariants
 
-- A state, word set, track and embedded language name is lowercase words joined
-  by hyphens. The colon and the plus sign are reserved for the names of states
-  that carry a word or an embedded state, and no two states have one name.
-- Every rule destination, *otherwise* state, track name, *if-word* set, embedded
-  language, start and target names a declared item.
-- Some text reaches each declared state from the Start State.
+- A state, word set, track, mode and embedded language name is lowercase words
+  joined by hyphens. The colon, the at sign and the plus sign are reserved for
+  the names of states that carry a word, another mode than the first or an
+  embedded state, and no two states have one name.
+- Every rule destination, *otherwise* state, track name, *if-word* set, mode of a
+  rule, embedded language, start and target names a declared item.
+- Some text reaches each declared state and each mode from the Start State.
 - The start state, every target state and every state an output context
   lists are untracked. Two output contexts list no common state. No target
-  state and no state an output context lists embeds a language.
+  state and no state an output context lists embeds a language. A target state
+  and an output context hold in every mode.
 - A rule with an *if-word* set sits in a state that is tracked or keeps a word.
 - A word set is non-empty, and each of its words is non-empty and a Latin-1
   string.

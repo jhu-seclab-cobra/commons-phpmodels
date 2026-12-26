@@ -78,18 +78,19 @@ Code: `TokenizerDecl.kt`
 
 **Responsibility:** The declaration as written: `start`, `targets`, `words`
 (word set name to words), `states` (name to `StateDecl`), `contexts`
-(`OutputContext` to the state names it holds, empty by default) and `embedded`
+(`OutputContext` to the state names it holds, empty by default), `embedded`
 (name to the `TokenizerDecl` of an [Embedded language](glossary/glossary-vocabulary.md#embedded-language),
-empty by default); a `StateDecl` holds ordered `rules`, an `otherwise` name, a
-`track` word set name, the flag `keep` and an `embeds` language name; a
-`RuleDecl` holds the `chars` class, the `next` state name and the `ifWord` word
-set name.
+empty by default) and `modes` (the names of the [Tokenizer modes](glossary/glossary-vocabulary.md#tokenizer-mode)
+in order, empty by default); a `StateDecl` holds ordered `rules`, an `otherwise`
+name, a `track` word set name, the flag `keep` and an `embeds` language name; a
+`RuleDecl` holds the `chars` class, the `next` state name, the `ifWord` word set
+name, the `ifMode` it applies in and the `mode` it sets.
 
 **Validation (`init` of `TokenizerDecl`):** the invariants of
 [model-tokenizer.md](model-tokenizer.md) Invariants that the declaration alone
-decides; the message names the offending state, word set or word.
-`TokenizerCompiler` checks that some text reaches each declared state, and
-`TokenizerAutomaton` that each state has its own name.
+decides; the message names the offending state, word set, word or mode.
+`TokenizerCompiler` checks that some text reaches each declared state and each
+mode, and `TokenizerAutomaton` that each state has its own name.
 
 ### TokenizerCompiler
 
@@ -97,8 +98,9 @@ Code: `TokenizerCompiler.kt`
 
 **Responsibility:** Compile a `TokenizerDecl` into the `TokenizerAutomaton` over
 the states some text reaches. A declared state with each word it keeps, each
-prefix it has spelled and each state of the language it embeds is a state of its
-own, so the automaton needs no word buffer. The automaton of an embedded language
+prefix it has spelled, each mode and each state of the language it embeds is a
+state of its own, so the automaton needs no word buffer and no mode beside the
+state. The automaton of an embedded language
 supplies the moves of the embedded state.
 
 [Transition Table Construction](spec-tokenizer.md#algorithm-transition-table-construction) specifies rule selection and construction cost.
@@ -137,12 +139,16 @@ vulnTypes:
             - {chars: '[=]', next: before-value}
 ```
 
-An excerpt of `xss`, where `tag` still knows the element after the attributes and
-a script block is read with the states of JavaScript:
+An excerpt of `xss`, where `tag` still knows the element after the attributes, a
+script block is read with the states of JavaScript, and an `<svg>` tag sets the
+mode in which `tag-open` leads to a state that opens no script block:
 
 ```yaml
       words:
         script-element: [script]
+        svg-element: [svg]
+        known-element: [script, svg]
+      modes: [html, svg]
       embedded:
         javascript:
           start: code
@@ -151,6 +157,14 @@ a script block is read with the states of JavaScript:
           states:
             code: {rules: [...]}
       states:
+        tag-open:
+          rules:
+            - {chars: '[A-Za-z]', next: svg-tag-name, ifMode: svg}
+            - {chars: '[A-Za-z]', next: tag-name}
+        tag-name:
+          track: known-element
+          rules:
+            - {chars: '[>]', next: text, ifWord: svg-element, mode: svg}
         tag:
           keep: true
           rules:

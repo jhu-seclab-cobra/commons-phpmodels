@@ -2,15 +2,21 @@ package edu.jhu.cobra.commons.phpmodels
 
 // Design: docs/design-tokenizer.md#tokenizerdecl-statedecl-ruledecl
 
-// A declared state, word set, track and embedded language name: lowercase words joined by hyphens. The colon and the
-// plus sign are reserved for the names of states that carry a word ("name:href") or an embedded state ("block+code").
+// A declared state, word set, track, mode and embedded language name: lowercase words joined by hyphens. The colon, the
+// at sign and the plus sign are reserved for the names of states that carry a word ("name:href"), another mode than the
+// first ("name@svg") or an embedded state ("block+code").
 private val NAME_PATTERN = Regex("[a-z][a-z0-9-]*")
 
-/** One state rule; the first whose class holds the byte and whose set [ifWord] holds the word of the state decides. */
+/**
+ * One state rule; the first whose class holds the byte, whose set [ifWord] holds the word of the state and whose
+ * [ifMode] is the mode of the state decides. The next state is read in [mode], or in the same mode without one.
+ */
 internal data class RuleDecl(
     val chars: CharacterClass,
     val next: String,
     val ifWord: String? = null,
+    val ifMode: String? = null,
+    val mode: String? = null,
 )
 
 /**
@@ -27,7 +33,7 @@ internal data class StateDecl(
 
 /**
  * A tokenizer language as a vocabulary entry writes it, validated at construction (model-tokenizer.md). The languages
- * its states embed are declared in the same form under [embedded].
+ * its states embed are declared in the same form under [embedded]. A text begins in the first of the [modes].
  */
 internal data class TokenizerDecl(
     val start: String,
@@ -36,11 +42,13 @@ internal data class TokenizerDecl(
     val states: Map<String, StateDecl>,
     val contexts: Map<OutputContext, Set<String>> = emptyMap(),
     val embedded: Map<String, TokenizerDecl> = emptyMap(),
+    val modes: List<String> = emptyList(),
 ) {
     init {
         states.keys.forEach { requireName("state", it) }
         words.keys.forEach { requireName("word set", it) }
         embedded.keys.forEach { requireName("embedded language", it) }
+        modes.forEach { requireName("mode", it) }
         words.forEach { (set, members) -> requireWords(set, members) }
         states.forEach { (name, state) -> requireState(name, state) }
         (targets + start + contexts.values.flatten()).forEach { requireUntrackedState(it) }
@@ -74,6 +82,9 @@ internal data class TokenizerDecl(
         val sets = state.rules.mapNotNull { it.ifWord }
         (sets + listOfNotNull(state.track)).forEach {
             require(it in words) { "Tokenizer state '$name' names undeclared word set '$it'" }
+        }
+        state.rules.flatMap { listOfNotNull(it.ifMode, it.mode) }.forEach {
+            require(it in modes) { "Tokenizer state '$name' names undeclared mode '$it'" }
         }
         state.embeds?.let { require(it in embedded) { "Tokenizer state '$name' embeds undeclared language '$it'" } }
         val destinations = state.rules.map { it.next } + listOfNotNull(state.otherwise)

@@ -11,9 +11,9 @@ Given a validated [Tokenizer language](glossary/glossary-vocabulary.md#tokenizer
 1. Fold ASCII uppercase letters in each word to lowercase. Give the Start State the number 0.
 2. Take the unread state with the lowest number and allocate its row.
 3. For each byte from 0 through 255, inspect the rules of the declared state in order. Stop at the first applicable rule under [Reading One Byte](model-tokenizer.md#reading-one-byte), or select the model's fallback when no rule applies.
-4. Compose the destination: the declared state of that rule or fallback, the kept word, the spelling with the ASCII-folded byte and the embedded state, each as the model states. A destination without a number gets the next one. Store the number in the cell.
+4. Compose the destination: the declared state of that rule or fallback, the kept word, the spelling with the ASCII-folded byte, the mode and the embedded state, each as the model states. A destination without a number gets the next one. Store the number in the cell.
 5. Repeat steps 2 to 4 until every numbered state has a row.
-6. Reject the declaration when no row represents one of its declared states, or when two rows have one name.
+6. Reject the declaration when no row represents one of its declared states or modes, or when two rows have one name.
 
 ### Invariants
 
@@ -23,7 +23,7 @@ Given a validated [Tokenizer language](glossary/glossary-vocabulary.md#tokenizer
 
 ### Termination
 
-A state is one of the declared states with at most one kept word, one prefix of a word and one embedded state. Each part has finitely many values, so finitely many states get a number, and each gets one row of 256 cells.
+A state is one of the declared states with at most one kept word, one prefix of a word, one mode and one embedded state. Each part has finitely many values, so finitely many states get a number, and each gets one row of 256 cells.
 
 ### Complexity
 

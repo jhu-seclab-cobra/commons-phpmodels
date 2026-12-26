@@ -33,8 +33,13 @@ The taint vocabulary: the named kinds of untrusted input, the named categories o
 - **Example:** A language whose text state moves to a tag state on `<` → the state after reading `<` is the tag state.
 - **Source:** `TokenizerLanguage.kt` `TokenizerLanguage`; `TokenizerDecl.kt` `TokenizerDecl`; `TokenizerCompiler.kt` `TokenizerCompiler`; `TokenizerAutomaton.kt` `TokenizerAutomaton`
 
+### Tokenizer mode
+- **Definition:** One of the named parts of a text between which a Tokenizer language moves and in which some of its rules differ.
+- **Example:** `modes: [html, svg]` → the text after `<svg>` is read in `svg`, where a `<title>` tag starts no text without tags.
+- **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `modes`, `RuleDecl` fields `ifMode` and `mode`
+
 ### Tokenizer state
-- **Definition:** One named position of a Tokenizer language: a declared state with the ASCII-case-folded word it keeps, the word prefix it has spelled and the state of the language it embeds.
+- **Definition:** One named position of a Tokenizer language: a declared state with the ASCII-case-folded word it keeps, the word prefix it has spelled, the Tokenizer mode it is read in and the state of the language it embeds.
 - **Example:** A state `attribute-name` tracking `href` → `attribute-name:hre` after reading `hre` since entry; a state `script-data` embedding JavaScript → `script-data+double` inside a double-quoted string.
 - **Source:** `TokenizerLanguage.kt` `TokenizerState`
 
@@ -54,7 +59,7 @@ The taint vocabulary: the named kinds of untrusted input, the named categories o
 - **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `targets`
 
 ### Rule
-- **Definition:** A transition that selects a destination for a byte class and may require the word of the state to be in a Word Set.
+- **Definition:** A transition that selects a destination for a byte class, may require the word of the state to be in a Word Set or a Tokenizer mode, and may set the mode.
 - **Example:** `{chars: "<", next: tag}` → reading `<` selects `tag`.
 - **Source:** `TokenizerDecl.kt` `RuleDecl`
 

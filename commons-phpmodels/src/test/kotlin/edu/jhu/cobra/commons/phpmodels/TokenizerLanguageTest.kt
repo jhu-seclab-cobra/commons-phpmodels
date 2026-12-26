@@ -23,6 +23,9 @@ import kotlin.test.assertTrue
  * - `an embedded language is read beside the states that embed it` — `embeds`: start, moves, end, context and target.
  * - `a malformed embedded language or kept word is rejected` — the checks of a language hold in an embedded one, and
  *   two states with one name.
+ * - `a rule applies in its mode and can set another one` — `modes`, `ifMode`, `mode`: the first mode, the name of a
+ *   state in another one, the word a mode change drops, and the context in every mode.
+ * - `a malformed mode is rejected` — a bad name, an undeclared mode, a mode no text reaches.
  * - `states lists every state including the tracked prefixes` — the set an unknown text expands to.
  * - `step and run read each character as one Latin-1 byte` — a value above 255 is rejected.
  * - `an undeclared state is rejected even for empty text` — validates the initial state before reading
@@ -149,6 +152,42 @@ internal class TokenizerLanguageTest {
         sourceKinds: []
         """.trimIndent()
 
+    // A `style` tag opens content, but not between a `<svg ` tag and `<svg/`.
+    private val modeLanguage =
+        """
+        vulnTypes:
+          - name: link
+            description: Link injection
+            tokenizer:
+              start: text
+              contexts:
+                element: [text]
+              modes: [outer, inner]
+              words:
+                known-element: [style, svg]
+                content-element: [style]
+                inner-element: [svg]
+              embedded:
+                code: {start: plain, states: {plain: {rules: [{chars: '["]', next: string}]}, string: {}}}
+              states:
+                text: {rules: [{chars: '[<]', next: tag-open}, {chars: '[{]', next: block}]}
+                block: {embeds: code, rules: [{chars: '[}]', next: text}]}
+                tag-open: {rules: [{chars: '[A-Za-z]', next: name}], otherwise: text}
+                name:
+                  track: known-element
+                  rules:
+                    - {chars: '[ ]', next: tag, ifWord: inner-element, mode: inner}
+                    - {chars: '[/]', next: tag, ifWord: inner-element, ifMode: inner, mode: outer}
+                    - {chars: '[ /]', next: tag}
+                tag:
+                  keep: true
+                  rules:
+                    - {chars: '[>]', next: content, ifWord: content-element, ifMode: outer}
+                    - {chars: '[>]', next: text}
+                content: {}
+        sourceKinds: []
+        """.trimIndent()
+
     private fun load(yaml: String): Vocabulary = VocabularyLoader.load(yaml.byteInputStream())
 
     private fun linkType(yaml: String = linkLanguage): TokenizerLanguage =
@@ -265,6 +304,38 @@ internal class TokenizerLanguageTest {
         broken(blockLanguage.replace("element: [text]", "element: [text, block]"), "block")
         broken(contentLanguage.replace("tag:\n          keep: true", "tag:\n          keep: false"), "ifWord")
         broken(contentLanguage.replace("[style, title]", "['a', 'a:a']"), "end-name:a:a")
+    }
+
+    @Test
+    fun `a rule applies in its mode and can set another one`() {
+        val language = linkType(modeLanguage)
+        assertEquals("content", language.after("<style >"))
+        assertEquals("text", language.after("<b ><svg/>"))
+        assertEquals("tag:svg", language.after("<svg/"))
+        assertEquals("tag@inner", language.after("<svg "))
+        assertEquals("name:st@inner", language.after("<svg ><st"))
+        assertEquals("tag:style@inner", language.after("<svg ><style "))
+        assertEquals("text@inner", language.after("<svg ><style >"))
+        assertEquals("block@inner+string", language.after("<svg >{\""))
+        assertEquals("tag", language.after("<svg ><style ><svg/"))
+        assertEquals("content", language.after("<svg ><svg/><style >"))
+        assertEquals(OutputContext.ELEMENT, language.context(language.run(language.start, "<svg >")))
+    }
+
+    @Test
+    fun `a malformed mode is rejected`() {
+        fun broken(
+            modes: String,
+            expected: String,
+        ) {
+            val yaml = modeLanguage.replace("modes: [outer, inner]", modes)
+            val failure = assertFailsWith<IllegalArgumentException> { load(yaml) }
+            assertTrue(expected in failure.message.orEmpty(), failure.message)
+        }
+        broken("modes: [outer, inner, Third]", "Third")
+        broken("modes: [outer, inner, third]", "third")
+        broken("modes: [inner]", "outer")
+        broken("modes: [outer]", "inner")
     }
 
     @Test
@@ -407,9 +478,9 @@ internal class TokenizerLanguageTest {
 
     @Test
     fun `a set of states reads a text as its members do`() {
-        for (language in listOf(linkLanguage, contentLanguage, blockLanguage).map(::linkType)) {
+        for (language in listOf(linkLanguage, contentLanguage, blockLanguage, modeLanguage).map(::linkType)) {
             val sets = language.stateSets()
-            for (text in listOf("", "< href=", "a>< src=b", "<style ></style>", "{\"a</\"b\"", "\u00e4>")) {
+            for (text in listOf("", "< href=", "a>< src=b", "<svg ><style ></style>", "{\"a</\"b\"", "\u00e4>")) {
                 val read = sets.of(language.states).run(text)
                 assertEquals(language.states.map { language.run(it, text) }.toSet(), read.states, "after '$text'")
                 assertSame(sets.of(read.states), read)

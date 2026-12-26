@@ -6,8 +6,8 @@ import com.fasterxml.jackson.annotation.JsonCreator
 
 /**
  * One state of a [TokenizerLanguage]: the declared state name, followed by a colon and the lowercased word it keeps,
- * a colon and the lowercased prefix spelled since entry, and a plus sign and the state of the language it embeds, as
- * far as the state carries them.
+ * a colon and the lowercased prefix spelled since entry, an at sign and its mode when that is not the first, and a plus
+ * sign and the state of the language it embeds, as far as the state carries them.
  *
  * @property name The state name; two states are the same state exactly when their names are equal.
  */
@@ -24,8 +24,9 @@ public value class TokenizerState internal constructor(
  * Declared as ordered rules per state: the first rule whose byte class holds the byte decides, an unmatched
  * byte takes the state's `otherwise` or stays. A state may track a word set: it then spells the bytes read
  * since entry, case-insensitively. A state may keep the word an earlier state spelled, and a rule with an `ifWord` set
- * applies only when the spelled or kept word is in that set. A state may embed a language of its own, read beside it.
- * Two languages are equal when their declarations are equal.
+ * applies only when the spelled or kept word is in that set. A state may embed a language of its own, read beside it. A
+ * language may list modes: a rule can set the mode, and a rule with an `ifMode` applies in that mode only. Two
+ * languages are equal when their declarations are equal.
  *
  * @property start The state a text begins in.
  * @property targets The states at which a tainted value lands in the attacked position; empty when a value attacks at
