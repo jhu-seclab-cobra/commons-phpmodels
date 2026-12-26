@@ -285,6 +285,15 @@ internal class ArgPatternTest {
     }
 
     @Test
+    fun `each Bit mask constrains its own argument`() {
+        val pattern = assertNotNull(condition("[{bitsSet: 1}, {bitsSet: 2}]"))
+        assertEquals(true, pattern.matches(listOf(IntVal(1), IntVal(2))))
+        assertEquals(false, pattern.matches(listOf(IntVal(1), IntVal(1))))
+        assertEquals(null, pattern.matches(listOf(IntVal(1), null)))
+        assertEquals(null, pattern.matchesAlternatives(listOf(setOf(IntVal(1)), setOf(IntVal(2), IntVal(1)))))
+    }
+
+    @Test
     fun `Bit masks decode only signed 64-bit integers with YAML integer notation`() {
         val forms = listOf("15", "0x0F", "017", "-1", "9223372036854775807", "-9223372036854775808")
         val masks = listOf(15L, 15L, 15L, -1L, Long.MAX_VALUE, Long.MIN_VALUE)
@@ -296,10 +305,11 @@ internal class ArgPatternTest {
 
     @Test
     fun `Bit mask rejects invalid mappings and zero`() {
-        for (value in listOf("9223372036854775808", "-9223372036854775809", "15.0", "'15'", "null", "true", "0")) {
+        val invalid = listOf("9223372036854775808", "-9223372036854775809", "15.0", "'15'", "null", "true", "[15]", "0")
+        for (value in invalid) {
             assertFailsWith<IllegalArgumentException>(value) { condition("[{bitsSet: $value}]") }
         }
-        for (mapping in listOf("{}", "{bits: 15}", "{bitsSet: 15, caselessPrefix: 'a'}")) {
+        for (mapping in listOf("{}", "{bits: 15}", "{BitsSet: 15}", "{bitsSet: 15, caselessPrefix: 'a'}")) {
             assertFailsWith<IllegalArgumentException>(mapping) { condition("[$mapping]") }
         }
     }
@@ -374,6 +384,7 @@ internal class ArgPatternTest {
             assertEquals(true, outcome(IntVal(15), IntVal(143)))
             assertEquals(false, outcome(IntVal(1), IntVal(2)))
             assertEquals(null, outcome(IntVal(15), IntVal(1)))
+            assertEquals(null, outcome(IntVal(15), StrVal("15")))
             assertEquals(null, outcome(null))
             assertEquals(null, outcome(IntVal(15), Unsure.ANY))
             assertEquals(null, outcome())
@@ -381,6 +392,7 @@ internal class ArgPatternTest {
         for (omitted in listOf(listOf(null, null), listOf(null))) {
             assertEquals(true, pattern.matchesAlternatives(omitted, defaults))
             assertEquals(false, pattern.matchesAlternatives(omitted, defaults = listOf(null, IntVal(0))))
+            assertEquals(false, pattern.matchesAlternatives(omitted, defaults = listOf(null, NullVal)))
             assertEquals(false, pattern.matchesAlternatives(omitted))
         }
     }
