@@ -47,7 +47,7 @@ internal class TokenizerCompiler(
         require(unreached.isEmpty()) { "No text reaches the tokenizer states $unreached" }
         return TokenizerAutomaton(
             names = positions.map(::nameOf),
-            table = table,
+            table = table.toTypedArray(),
             targets =
                 positions
                     .filter { at -> embeddedState(at) { it in targets } ?: (at.declared in declaration.targets) }

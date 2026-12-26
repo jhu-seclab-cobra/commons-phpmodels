@@ -47,8 +47,7 @@ public class TokenizerLanguage
 
         /** The [targets] and the states that one byte takes to a target. */
         public val targetEntries: Set<TokenizerState> by lazy {
-            val successors = automaton.successors()
-            states.filterTo(HashSet()) { it in targets || successors.getValue(it).any(targets::contains) }
+            targets + states.filter { state -> (0..<BYTE_VALUES).any { step(state, it) in targets } }
         }
 
         /**
@@ -56,9 +55,8 @@ public class TokenizerLanguage
          * to a state of [OutputContext.SCRIPT], and those states.
          */
         public val scriptElementStates: Set<TokenizerState> by lazy {
-            val successors = automaton.successors(excluded = '<')
             states.filterTo(HashSet()) { state ->
-                reached(listOf(state), successors).any { context(it) == OutputContext.SCRIPT }
+                reachable(setOf(state), without = setOf('<')).any { context(it) == OutputContext.SCRIPT }
             }
         }
 
@@ -67,10 +65,8 @@ public class TokenizerLanguage
          * [OutputContext.SCRIPT], and every text that takes [start] to one of them passes such a state.
          */
         public val scriptBlockStates: Set<TokenizerState> by lazy {
-            val successors = automaton.successors()
-            val code = states.filter { context(it) == OutputContext.SCRIPT }
-            val outside = reached(listOf(start), successors, stopAt = code.toSet())
-            reached(code, successors, stopAt = outside)
+            val code = states.filterTo(HashSet()) { context(it) == OutputContext.SCRIPT }
+            automaton.reachable(code, stopAt = automaton.reachable(setOf(start), stopAt = code))
         }
 
         /**
@@ -79,20 +75,18 @@ public class TokenizerLanguage
          */
         public fun context(state: TokenizerState): OutputContext? = automaton.contexts[state]
 
-        // [from] and the states [successors] lead to from there, without passing a state of [stopAt].
-        private fun reached(
-            from: List<TokenizerState>,
-            successors: Map<TokenizerState, Set<TokenizerState>>,
-            stopAt: Set<TokenizerState> = emptySet(),
-        ): Set<TokenizerState> {
-            val reached = from.toHashSet()
-            val pending = ArrayDeque(from)
-            while (pending.isNotEmpty()) {
-                val next = successors.getValue(pending.removeFirst())
-                next.filterTo(pending) { it !in stopAt && reached.add(it) }
-            }
-            return reached
-        }
+        /**
+         * [from] and the states that a text without the characters of [without] leads to from there.
+         *
+         * @throws IllegalArgumentException If a member of [from] is not a state of this language.
+         */
+        public fun reachable(
+            from: Set<TokenizerState>,
+            without: Set<Char>,
+        ): Set<TokenizerState> = automaton.reachable(from, without)
+
+        /** A new reader of sets of states of this language, for the texts of one caller. */
+        public fun stateSets(): TokenizerStateSets = TokenizerStateSets(automaton)
 
         /**
          * The state reached from [state] on the byte [byte].

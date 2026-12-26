@@ -32,6 +32,10 @@ vocabulary.requireSourceKind("remote")
 - **`TokenizerLanguage.step(state: TokenizerState, byte: Int): TokenizerState`** — Reads one byte. A byte outside 0..255 or a state outside `states` raises `IllegalArgumentException`.
 - **`TokenizerLanguage.run(state: TokenizerState, text: String): TokenizerState`** — Reads one byte per Latin-1 character. A character above U+00FF or a state outside `states` raises `IllegalArgumentException`.
 - **`TokenizerLanguage.context(state: TokenizerState): OutputContext?`** — Returns the Output context that lists the state, or for a state that embeds a language the one that lists the embedded state, or null.
+- **`TokenizerLanguage.reachable(from: Set<TokenizerState>, without: Set<Char>): Set<TokenizerState>`** — Returns `from` and the states that a text without the characters of `without` leads to from there. A state outside `states` raises `IllegalArgumentException`.
+- **`TokenizerLanguage.stateSets(): TokenizerStateSets`** — Creates a reader that reads a text once for a set of start states. It grows with the texts and is not safe for concurrent use.
+- **`TokenizerStateSets.of(states: Collection<TokenizerState>): TokenizerStateSet`** — Returns the set with these members; equal members give the same object. A state outside `states` raises `IllegalArgumentException`.
+- **`TokenizerStateSet.run(text: String): TokenizerStateSet`** — Returns the set of the states `TokenizerLanguage.run` gives for the text from each member; its `states: Set<TokenizerState>` lists them. A character above U+00FF raises `IllegalArgumentException`.
 - **`OutputContext.of(id: String): OutputContext`** — Accepts `element`, `attribute-double`, `attribute-single`, `attribute-unquoted` and `script`. Other names raise `IllegalArgumentException`.
 - **`TokenizerState`** — A state obtained from a language, with `name: String`; consumers cannot construct it.
 - **`PolicyRow(sourceKind: SourceKindId, enables: Set<VulnTypeId>)`** — One policy statement.

@@ -6,16 +6,21 @@ The type a vulnerability type's vocabulary entry holds. Semantics:
 
 ## Design Overview
 
-- **Classes:** `TokenizerLanguage`, `TokenizerState` (value class) — public;
-  `TokenizerDecl`, `StateDecl`, `RuleDecl` (declaration data classes),
-  `TokenizerCompiler` and `TokenizerAutomaton` — internal.
+- **Classes:** `TokenizerLanguage`, `TokenizerState` (value class),
+  `TokenizerStateSets`, `TokenizerStateSet` — public; `TokenizerDecl`,
+  `StateDecl`, `RuleDecl` (declaration data classes), `TokenizerCompiler` and
+  `TokenizerAutomaton` — internal.
 - **Relationships:** `VulnTypeDecl` holds an optional `TokenizerLanguage`;
   `TokenizerLanguage` wraps one validated `TokenizerDecl` and the
   `TokenizerAutomaton` that a `TokenizerCompiler` builds from it. The compiler
-  holds the automaton of each embedded language. Arrows one-way.
+  holds the automaton of each embedded language. A `TokenizerStateSets` reads the
+  automaton of the language that made it and holds each `TokenizerStateSet` it
+  gave. Arrows one-way, except that a set refers to the `TokenizerStateSets`
+  that finds its successors.
 - **Dependency roles:** Data holder: `TokenizerDecl` and its parts,
   `TokenizerAutomaton`. Compiler: `TokenizerCompiler`. Value type:
-  `TokenizerLanguage`, built only by the decoder.
+  `TokenizerLanguage`, built only by the decoder. Cache:
+  `TokenizerStateSets`.
 
 ## Class / Type Specifications
 
@@ -38,6 +43,8 @@ Each is computed at its first read and kept, so its readers share it.
 - `fun step(state: TokenizerState, byte: Int): TokenizerState` — returns the next state for one byte.
 - `fun run(state: TokenizerState, text: String): TokenizerState` — reads one byte per Latin-1 character from the supplied state.
 - `fun context(state: TokenizerState): OutputContext?` — the output context whose list holds the state, or null.
+- `fun reachable(from: Set<TokenizerState>, without: Set<Char>): Set<TokenizerState>` — `from` and the states that a text without the characters of `without` leads to from there.
+- `fun stateSets(): TokenizerStateSets` — a new reader of sets of states, for one caller.
 
 **Equality:** by declaration, so the merge of two vocabularies compares the
 languages as written.
@@ -48,6 +55,22 @@ vulnerability type entry; no other public constructor exists.
 ### TokenizerState
 
 **Responsibility:** `TokenizerState` wraps a state name in a value class. Its constructor is internal. Public callers obtain states from a Tokenizer language.
+
+### TokenizerStateSets, TokenizerStateSet
+
+Code: `TokenizerStateSet.kt`
+
+**Responsibility:** Read a text that can start in several states once for all of
+them, with one lookup per byte
+([Reading From a Set of States](spec-tokenizer.md#algorithm-reading-from-a-set-of-states)).
+A `TokenizerStateSets` keeps the sets its texts reached and their successors.
+It grows with the texts and is not safe for concurrent use, so a caller takes a
+new one per unit of work instead of sharing one per language.
+
+**Methods:**
+- `TokenizerStateSets.of(states: Collection<TokenizerState>): TokenizerStateSet` — the set with these members; equal members give the same object.
+- `TokenizerStateSet.states: Set<TokenizerState>` — the members.
+- `TokenizerStateSet.run(text: String): TokenizerStateSet` — the states `TokenizerLanguage.run` gives for the text from each member.
 
 ### TokenizerDecl, StateDecl, RuleDecl
 
@@ -78,15 +101,17 @@ prefix it has spelled and each state of the language it embeds is a state of its
 own, so the automaton needs no word buffer. The automaton of an embedded language
 supplies the moves of the embedded state.
 
-[Transition table construction](spec-tokenizer.md) specifies rule selection and construction cost.
+[Transition Table Construction](spec-tokenizer.md#algorithm-transition-table-construction) specifies rule selection and construction cost.
 
 ### TokenizerAutomaton
 
 Code: `TokenizerAutomaton.kt`
 
 **Responsibility:** Hold the states by number, the total transition table over
-them, the target states and the output context of each state, and read a byte or
-a text from a state.
+them, the target states and the output context of each state, read a byte or a
+text from a state, and find the states a text without given characters reaches.
+The distinct successors of each state without those characters are computed once
+per automaton and character set.
 
 ## Vocabulary Entry Wire Shape
 
@@ -140,7 +165,7 @@ a script block is read with the states of JavaScript:
 ## Exception / Error Types
 
 - `TokenizerDecl`, `TokenizerCompiler` and `TokenizerAutomaton` raise `IllegalArgumentException` for a violation of the [state and word constraints](model-tokenizer.md#invariants).
-- Both `step` and `run` raise `IllegalArgumentException` for a state outside `states`. The same error applies to a byte outside 0..255 in `step` or a character above U+00FF in `run`.
+- `step`, `run`, `reachable` and `TokenizerStateSets.of` raise `IllegalArgumentException` for a state outside `states`. The same error applies to a byte outside 0..255 in `step` or a character above U+00FF in `run` of a state or a set.
 - `Vocabulary.merge` raises `VocabularyException` for conflicting declarations of the same Vulnerability type, including unequal Tokenizer languages.
 
 ## Caller Examples

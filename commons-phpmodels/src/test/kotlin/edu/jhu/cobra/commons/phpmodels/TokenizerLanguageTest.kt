@@ -6,6 +6,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -31,6 +32,8 @@ import kotlin.test.assertTrue
  * - `target entries are the targets and the states one byte before one` — `targetEntries`, empty without a target.
  * - `the states of a script element start in its tag and those of its block after the tag` — `scriptElementStates` and
  *   `scriptBlockStates`, both empty in a language without script code.
+ * - `a text without some characters reaches fewer states` — `reachable`, and an undeclared state.
+ * - `a set of states reads a text as its members do` — `stateSets`: one object per member set, and a value above 255.
  * - `equal languages compare equal and a differing redeclaration conflicts` — merge compares the language.
  */
 internal class TokenizerLanguageTest {
@@ -387,6 +390,35 @@ internal class TokenizerLanguageTest {
         assertEquals(element, language.scriptElementStates.map { it.name }.toSet())
         assertEquals(setOf("code", "string"), language.scriptBlockStates.map { it.name }.toSet())
         assertEquals(emptySet(), linkType().scriptElementStates + linkType().scriptBlockStates)
+    }
+
+    @Test
+    fun `a text without some characters reaches fewer states`() {
+        val language = linkType()
+        val value = setOf(language.run(language.start, "< href="))
+        assertEquals(value, language.reachable(value, without = setOf('>')))
+        assertEquals(language.states, language.reachable(value, without = emptySet()))
+        val valueOrText = value + language.start
+        assertEquals(valueOrText, language.reachable(value, without = setOf('<')))
+        assertEquals(emptySet(), language.reachable(emptySet(), without = emptySet()))
+        val foreign = linkType(contentLanguage).states.first { it.name == "tag-open" }
+        assertFailsWith<IllegalArgumentException> { language.reachable(setOf(foreign), without = emptySet()) }
+    }
+
+    @Test
+    fun `a set of states reads a text as its members do`() {
+        for (language in listOf(linkLanguage, contentLanguage, blockLanguage).map(::linkType)) {
+            val sets = language.stateSets()
+            for (text in listOf("", "< href=", "a>< src=b", "<style ></style>", "{\"a</\"b\"", "\u00e4>")) {
+                val read = sets.of(language.states).run(text)
+                assertEquals(language.states.map { language.run(it, text) }.toSet(), read.states, "after '$text'")
+                assertSame(sets.of(read.states), read)
+            }
+            assertEquals(emptySet(), sets.of(emptySet()).run("< href=").states)
+            assertFailsWith<IllegalArgumentException> { sets.of(language.states).run("\u0100") }
+        }
+        val foreign = linkType(contentLanguage).states.first { it.name == "tag-open" }
+        assertFailsWith<IllegalArgumentException> { linkType().stateSets().of(listOf(foreign)) }
     }
 
     @Test
