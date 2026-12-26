@@ -23,7 +23,7 @@ internal data class StateDecl(
 /** A tokenizer language as a vocabulary entry writes it, validated at construction (model-tokenizer.md). */
 internal data class TokenizerDecl(
     val start: String,
-    val targets: Set<String>,
+    val targets: Set<String> = emptySet(),
     val words: Map<String, List<String>> = emptyMap(),
     val states: Map<String, StateDecl>,
     val contexts: Map<OutputContext, Set<String>> = emptyMap(),
@@ -33,7 +33,6 @@ internal data class TokenizerDecl(
         words.keys.forEach { requireName("word set", it) }
         words.forEach { (set, members) -> requireWords(set, members) }
         states.forEach { (name, state) -> requireState(name, state) }
-        require(targets.isNotEmpty()) { "Tokenizer declares no target state" }
         (targets + start + contexts.values.flatten()).forEach { requireUntrackedState(it) }
         contexts.values.flatten().groupingBy { it }.eachCount().forEach { (state, count) ->
             require(count == 1) { "Tokenizer state '$state' is listed by more than one output context" }

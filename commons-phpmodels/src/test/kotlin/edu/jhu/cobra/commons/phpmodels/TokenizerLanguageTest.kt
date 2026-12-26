@@ -14,6 +14,7 @@ import kotlin.test.assertTrue
  * - `a vocabulary entry without a tokenizer holds none` — the field is optional.
  * - `a source kind entry never holds a tokenizer` — the strict decode rejects the key.
  * - `a language runs from its start state over bytes` — `run` is the transition function over a string.
+ * - `a language may declare no target state` — the key is optional.
  * - `the first matching rule decides, and an unmatched byte takes otherwise or stays` — rule order and the default.
  * - `a tracked state branches on the word spelled since entry` — `ifWord`, case folding, prefix and extension.
  * - `states lists every state including the tracked prefixes` — the set an unknown text expands to.
@@ -97,6 +98,13 @@ internal class TokenizerLanguageTest {
         assertEquals("tag", language.after("a <"))
         assertEquals("text", language.after("<>"))
         assertEquals("text", language.after(""))
+    }
+
+    @Test
+    fun `a language may declare no target state`() {
+        val language = linkType(linkLanguage.replace("targets: [value]\n", "\n"))
+        assertEquals(emptySet(), language.targets)
+        assertEquals("value", language.after("< href="))
     }
 
     @Test
@@ -198,7 +206,7 @@ internal class TokenizerLanguageTest {
         broken("element: [name]", "name")
         broken("element: [nowhere]", "nowhere")
         broken("element: [value]", "value")
-        broken("script: [text]", "script")
+        broken("comment: [text]", "comment")
     }
 
     @Test

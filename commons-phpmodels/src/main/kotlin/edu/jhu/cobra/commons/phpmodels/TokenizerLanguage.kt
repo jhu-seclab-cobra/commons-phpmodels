@@ -26,7 +26,8 @@ public value class TokenizerState internal constructor(
  * Two languages are equal when their declarations are equal.
  *
  * @property start The state a text begins in.
- * @property targets The states at which a tainted value lands in the attacked position.
+ * @property targets The states at which a tainted value lands in the attacked position; empty when a value attacks at
+ *   any place of the text.
  * @property states Every state, with a tracked state expanded to one state per word prefix; an unknown text
  *   may end in any of them.
  */

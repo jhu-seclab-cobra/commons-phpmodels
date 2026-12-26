@@ -74,7 +74,7 @@ Vocabulary Mapping: [model-sets.md](model-sets.md).
     Vulnerability type.
   - *sanitizers* — each element neutralizes Vulnerability type entries in the call
     result, which still carries its input value, in the
-    [output contexts](model-tokenizer.md#entities) it lists or in every context when it lists none, or is a *check* : one argument port and the result value accepting it,
+    [output contexts](model-tokenizer.md#entities) it lists, if any, or is a *check* : one argument port and the result value accepting it,
     with the Vulnerability type entries the accepted argument is free of, the Character
     Class its bytes belong to, or the type set it holds; a type set rules out the accepting value for an argument of any other type.
   - *throws* — the set of exception classes the subject's own

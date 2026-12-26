@@ -95,7 +95,7 @@ vulnTypes:
 
 ## Exception / Error Types
 
-- `TokenizerDecl` raises `IllegalArgumentException` for an empty target set or a violation of the [state and word constraints](model-tokenizer.md#invariants).
+- `TokenizerDecl` raises `IllegalArgumentException` for a violation of the [state and word constraints](model-tokenizer.md#invariants).
 - Both `step` and `run` raise `IllegalArgumentException` for a state outside `states`. The same error applies to a byte outside 0..255 in `step` or a character above U+00FF in `run`.
 - `Vocabulary.merge` raises `VocabularyException` for conflicting declarations of the same Vulnerability type, including unequal Tokenizer languages.
 

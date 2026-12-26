@@ -65,8 +65,8 @@ ArgumentCheck? = null, contexts: Set<OutputContext>? = null)` — the
 neutralized Vulnerability type set of the call result or, with a check, of
 the [accepted argument](model.md#invariants); `contexts` lists the
 [output contexts](model-tokenizer.md#entities) where a result element
-neutralizes them, null for every context. `OutputContext` decodes from
-`element`, `attribute-double`, `attribute-single` and `attribute-unquoted`.
+neutralizes them, null when the element lists none. `OutputContext` decodes from
+`element`, `attribute-double`, `attribute-single`, `attribute-unquoted` and `script`.
 YAML: `- {vulnTypes: [xss], contexts: [element]}`.
 
 **Validation (`init`):** without a check, `vulnTypes` non-empty; with a

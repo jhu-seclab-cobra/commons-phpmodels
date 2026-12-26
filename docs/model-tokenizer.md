@@ -17,9 +17,9 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
   the state name.
 - **[Start State](glossary/glossary-vocabulary.md#start-state)** — The state a text begins in.
 - **[Target States](glossary/glossary-vocabulary.md#target-states)** — The states at which a value written into the text lands
-  in the position the vulnerability type attacks. A language declares one or
-  more; a language whose attacked position is reached through several quoting
-  forms has one target state per form.
+  in the position the vulnerability type attacks. A language whose attacked
+  position is reached through several quoting forms has one target state per
+  form; a language declares none when a value attacks at any place of the text.
 - **[Rule](glossary/glossary-vocabulary.md#rule)** — A byte class and a next state, optionally conditioned on a
   complete word. A state holds an ordered list of rules and an optional
   *otherwise* state for a byte no rule matches; absent *otherwise*, an
@@ -29,9 +29,10 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
   entry is a whole word of the set.
 - **[Output context](glossary/glossary-vocabulary.md#output-context)** — The
   place in an HTML document a value is written into, as far as an encoding
-  sanitizer depends on it: element content, a double-quoted, a single-quoted
-  or an unquoted attribute value. A language lists the untracked states each
-  context holds; a state it lists in no context names no context.
+  sanitizer depends on it: element content, an attribute value or a script
+  string literal in double or in single quotes, an unquoted attribute value, or
+  script code. A language lists the untracked states each context holds; a state
+  it lists in no context names no context.
 
 ## Relations
 
@@ -41,9 +42,9 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
 | Source kind | Tokenizer language | never declares | 1:0 | A source kind has no written-into text |
 | Tokenizer language | Tokenizer state | has | 1:N | Every declared state, with a tracked state expanded to one state per word prefix |
 | Tokenizer state | Tokenizer state | moves to, on a byte | N:1 | Total: every state has exactly one next state for each of the 256 byte values |
-| Tokenizer language | Target States | marks | 1:1..N | A non-empty subset of the untracked states |
+| Tokenizer language | Target States | marks | 1:0..N | A subset of the untracked states, empty when a value attacks at any place |
 | Tokenizer state | Output context | lies in | N:0..1 | The context a value written at the state is read in |
-| Sanitizers element | Output context | lists | M:N | The contexts where the result element neutralizes its types; none listed means every context |
+| Sanitizers element | Output context | lists | M:N | The contexts where the result element neutralizes its types; none listed leaves the contexts to the reader of the element |
 
 ## State Model
 
@@ -81,7 +82,7 @@ Base entities — Vulnerability type, Vocabulary: [model.md](model.md).
 - What a consumer does with the language — which states a tainted value may
   land in, how a text with an unknown part is expanded — is the consumer's
   algorithm, not the format's. The format fixes only the transition function.
-- The language is a recognizer for one attacked position. Nested content
-  with its own lexical rules, such as script, style and raw text elements, is
-  not modelled; a text inside such an element reads as the surrounding
-  language reads it.
+- The format has no nesting. Content with its own lexical rules, such as a
+  script block inside a document, is read only as far as the declaration gives
+  it states of its own; any other content reads as the surrounding language
+  reads it.

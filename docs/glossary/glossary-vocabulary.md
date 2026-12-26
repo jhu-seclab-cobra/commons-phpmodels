@@ -29,7 +29,7 @@ The taint vocabulary: the named kinds of untrusted input, the named categories o
 ## Tokenizer
 
 ### Tokenizer language
-- **Definition:** The deterministic byte transition function declared by a Vulnerability type to recognize the position that its sinks attack in their output text.
+- **Definition:** The deterministic byte transition function declared by a Vulnerability type to recognize the position that its sinks attack in their output text, or the output context of a value there.
 - **Example:** A language whose text state moves to a tag state on `<` → the state after reading `<` is the tag state.
 - **Source:** `TokenizerLanguage.kt` `TokenizerLanguage`; `TokenizerDecl.kt` `TokenizerDecl`; `TokenizerAutomaton.kt` `TokenizerAutomaton`
 
@@ -44,7 +44,7 @@ The taint vocabulary: the named kinds of untrusted input, the named categories o
 - **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `start`
 
 ### Target States
-- **Definition:** The nonempty set of untracked Tokenizer states that identify the position a Tokenizer language recognizes.
+- **Definition:** The set of untracked Tokenizer states that identify the position a Tokenizer language recognizes; empty when a value attacks at any place of the text.
 - **Example:** `targets: [text]` → the language recognizes the position when it reaches `text`.
 - **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `targets`
 
@@ -68,6 +68,7 @@ The taint vocabulary: the named kinds of untrusted input, the named categories o
 | Member | Definition | Reference | Literature | Tools |
 |--------|------------|-----------|------------|-------|
 | `ELEMENT` | The value appears in element content. | none | none | none |
-| `ATTRIBUTE_DOUBLE` | The value appears in a double-quoted attribute. | none | none | none |
-| `ATTRIBUTE_SINGLE` | The value appears in a single-quoted attribute. | none | none | none |
+| `ATTRIBUTE_DOUBLE` | The value appears in a double-quoted attribute or script string literal. | none | none | none |
+| `ATTRIBUTE_SINGLE` | The value appears in a single-quoted attribute or script string literal. | none | none | none |
 | `ATTRIBUTE_UNQUOTED` | The value appears in an unquoted attribute. | none | none | none |
+| `SCRIPT` | The value appears in a script block, the text between a `<script>` start tag and its end tag, outside a string literal in quotes. | none | none | none |

@@ -18,7 +18,7 @@ import edu.jhu.cobra.commons.value.Unsure
  * @property check The checked argument and its accepting value, or null for
  *   a result element.
  * @property contexts The output contexts where a result element neutralizes
- *   [vulnTypes], or null when it neutralizes them in every context.
+ *   [vulnTypes], or null when it lists none.
  * @throws IllegalArgumentException If a result element declares no vulnerability type,
  *   a check element states nothing about the accepted argument, or [contexts]
  *   is empty or sits on a check element.
