@@ -17,10 +17,16 @@ import kotlin.test.assertTrue
  * - `a language may declare no target state` — the key is optional.
  * - `the first matching rule decides, and an unmatched byte takes otherwise or stays` — rule order and the default.
  * - `a tracked state branches on the word spelled since entry` — `ifWord`, case folding, prefix and extension.
+ * - `a state that keeps a word carries it past the state that spelled it` — `keep`, and `keep` with `track`: only the
+ *   kept word is spelled.
+ * - `an embedded language is read beside the states that embed it` — `embeds`: start, moves, end, context and target.
+ * - `a malformed embedded language or kept word is rejected` — the checks of a language hold in an embedded one, and
+ *   two states with one name.
  * - `states lists every state including the tracked prefixes` — the set an unknown text expands to.
  * - `step and run read each character as one Latin-1 byte` — a value above 255 is rejected.
  * - `an undeclared state is rejected even for empty text` — validates the initial state before reading
- * - `a malformed language is rejected` — unknown names, misplaced `ifWord`, tracked start or target, bad words.
+ * - `a malformed language is rejected` — unknown names, misplaced `ifWord`, tracked start or target, bad words, a state
+ *   no text reaches.
  * - `a state names the output context that lists it` — `context`, an unlisted state, and a malformed context list.
  * - `target entries are the targets and the states one byte before one` — `targetEntries`, empty without a target.
  * - `the states of a script element start in its tag and those of its block after the tag` — `scriptElementStates` and
@@ -54,7 +60,7 @@ internal class TokenizerLanguageTest {
                 name:
                   track: link-attribute
                   rules:
-                    - {chars: '[=]', next: value, ifWord: true}
+                    - {chars: '[=]', next: value, ifWord: link-attribute}
                     - {chars: '[=]', next: other-value}
                     - {chars: '[>]', next: text}
                 other-value:
@@ -63,6 +69,80 @@ internal class TokenizerLanguageTest {
                 value:
                   rules:
                     - {chars: '[>]', next: text}
+        sourceKinds: []
+        """.trimIndent()
+
+    // The content of `style` and `title` ends only at the end tag of the same name, after attributes too.
+    private val contentLanguage =
+        """
+        vulnTypes:
+          - name: link
+            description: Link injection
+            tokenizer:
+              start: text
+              words:
+                content-element: [style, title]
+              states:
+                text:
+                  rules:
+                    - {chars: '[<]', next: tag-open}
+                tag-open:
+                  rules:
+                    - {chars: '[A-Za-z]', next: name}
+                  otherwise: text
+                name:
+                  track: content-element
+                  rules:
+                    - {chars: '[ ]', next: tag}
+                    - {chars: '[>]', next: content, ifWord: content-element}
+                    - {chars: '[>]', next: text}
+                tag:
+                  keep: true
+                  rules:
+                    - {chars: '[>]', next: content, ifWord: content-element}
+                    - {chars: '[>]', next: text}
+                content:
+                  keep: true
+                  rules:
+                    - {chars: '[/]', next: end}
+                end:
+                  keep: true
+                  rules:
+                    - {chars: '[A-Za-z]', next: end-name}
+                  otherwise: content
+                end-name:
+                  keep: true
+                  track: content-element
+                  rules:
+                    - {chars: '[>]', next: text, ifWord: content-element}
+                    - {chars: '[>]', next: content}
+        sourceKinds: []
+        """.trimIndent()
+
+    // The text between `{` and `</` holds strings of a language of its own.
+    private val blockLanguage =
+        """
+        vulnTypes:
+          - name: link
+            description: Link injection
+            tokenizer:
+              start: text
+              contexts:
+                element: [text]
+              embedded:
+                code:
+                  start: plain
+                  targets: [string]
+                  contexts:
+                    script: [plain]
+                    attribute-double: [string]
+                  states:
+                    plain: {rules: [{chars: '["]', next: string}]}
+                    string: {rules: [{chars: '["]', next: plain}]}
+              states:
+                text: {rules: [{chars: '[{]', next: block}]}
+                block: {embeds: code, rules: [{chars: '[<]', next: block-end}]}
+                block-end: {embeds: code, rules: [{chars: '[/]', next: text}], otherwise: block}
         sourceKinds: []
         """.trimIndent()
 
@@ -137,6 +217,54 @@ internal class TokenizerLanguageTest {
     }
 
     @Test
+    fun `a state that keeps a word carries it past the state that spelled it`() {
+        val language = linkType(contentLanguage)
+        assertEquals("content:style", language.after("<style>"))
+        assertEquals("content:style", language.after("<STYLE a b>"))
+        assertEquals("content:title", language.after("<title a>"))
+        assertEquals("text", language.after("<b a>"))
+        assertEquals("text", language.after("<styles a>"))
+        assertEquals("end-name:title:ti", language.after("<title>/ti"))
+        assertEquals("text", language.after("<title a>x/Title>"))
+        assertEquals("content:title", language.after("<title a>x/style>"))
+        assertEquals("content:title", language.after("<title a>x/titles>"))
+        assertEquals("tag", language.after("<title a>x/title><b "))
+    }
+
+    @Test
+    fun `an embedded language is read beside the states that embed it`() {
+        val language = linkType(blockLanguage)
+        assertEquals("block+plain", language.after("{"))
+        assertEquals("block+string", language.after("{\""))
+        assertEquals("block-end+string", language.after("{\"<"))
+        assertEquals("block+plain", language.after("{\"<\""))
+        assertEquals("text", language.after("{\"</"))
+        assertEquals("block+plain", language.after("{\"</{"))
+        assertEquals(OutputContext.SCRIPT, language.context(language.run(language.start, "{x")))
+        assertEquals(OutputContext.ATTRIBUTE_DOUBLE, language.context(language.run(language.start, "{\"<")))
+        assertEquals(OutputContext.ELEMENT, language.context(language.start))
+        assertEquals(setOf("block+string", "block-end+string"), language.targets.map { it.name }.toSet())
+        val embedding = setOf("block", "block-end").flatMap { listOf("$it+plain", "$it+string") }
+        assertEquals(setOf("text") + embedding, language.states.map { it.name }.toSet())
+    }
+
+    @Test
+    fun `a malformed embedded language or kept word is rejected`() {
+        fun broken(
+            yaml: String,
+            expected: String,
+        ) {
+            val failure = assertFailsWith<IllegalArgumentException> { load(yaml) }
+            assertTrue(expected in failure.message.orEmpty(), failure.message)
+        }
+        broken(blockLanguage.replace("next: string}", "next: nowhere}"), "nowhere")
+        broken(blockLanguage.replace("code:\n", "Code:\n"), "Code")
+        broken(blockLanguage.replace("element: [text]", "element: [text, block]"), "block")
+        broken(contentLanguage.replace("tag:\n          keep: true", "tag:\n          keep: false"), "ifWord")
+        broken(contentLanguage.replace("[style, title]", "['a', 'a:a']"), "end-name:a:a")
+    }
+
+    @Test
     fun `states lists every state including the tracked prefixes`() {
         val language = linkType()
         val names = language.states.map { it.name }.toSet()
@@ -181,8 +309,11 @@ internal class TokenizerLanguageTest {
         broken("start: text", "start: name", "name")
         broken("{chars: '[<]', next: tag}", "{chars: '[<]', next: nowhere}", "nowhere")
         broken("otherwise: name", "otherwise: nowhere", "nowhere")
-        broken("{chars: '[<]', next: tag}", "{chars: '[<]', next: tag, ifWord: true}", "ifWord")
+        broken("{chars: '[<]', next: tag}", "{chars: '[<]', next: tag, ifWord: link-attribute}", "ifWord")
+        broken("ifWord: link-attribute", "ifWord: missing", "missing")
         broken("track: link-attribute", "track: missing", "missing")
+        broken("value:\n          rules:", "value:\n          embeds: missing\n          rules:", "missing")
+        broken("      states:\n        text:", "      states:\n        island: {}\n        text:", "island")
         broken("[href, src]", "[]", "link-attribute")
         broken("[href, src]", "[href, '']", "link-attribute")
         broken("[href, src]", "['hĀ']", "link-attribute")

@@ -31,12 +31,17 @@ The taint vocabulary: the named kinds of untrusted input, the named categories o
 ### Tokenizer language
 - **Definition:** The deterministic byte transition function declared by a Vulnerability type to recognize the position that its sinks attack in their output text, or the output context of a value there.
 - **Example:** A language whose text state moves to a tag state on `<` → the state after reading `<` is the tag state.
-- **Source:** `TokenizerLanguage.kt` `TokenizerLanguage`; `TokenizerDecl.kt` `TokenizerDecl`; `TokenizerAutomaton.kt` `TokenizerAutomaton`
+- **Source:** `TokenizerLanguage.kt` `TokenizerLanguage`; `TokenizerDecl.kt` `TokenizerDecl`; `TokenizerCompiler.kt` `TokenizerCompiler`; `TokenizerAutomaton.kt` `TokenizerAutomaton`
 
 ### Tokenizer state
-- **Definition:** One named position of a Tokenizer language, including each ASCII-case-folded word prefix when a declared state tracks a word set.
-- **Example:** A state `attribute-name` tracking `href` → `attribute-name:hre` after reading `hre` since entry.
+- **Definition:** One named position of a Tokenizer language: a declared state with the ASCII-case-folded word it keeps, the word prefix it has spelled and the state of the language it embeds.
+- **Example:** A state `attribute-name` tracking `href` → `attribute-name:hre` after reading `hre` since entry; a state `script-data` embedding JavaScript → `script-data+double` inside a double-quoted string.
 - **Source:** `TokenizerLanguage.kt` `TokenizerState`
+
+### Embedded language
+- **Definition:** A language declared inside a Tokenizer language and read beside it from the state that starts to embed it to the state that no longer does.
+- **Example:** `embeds: javascript` on the states of a script block → each byte of the block moves the HTML state and the JavaScript state.
+- **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `embedded`, `StateDecl` field `embeds`
 
 ### Start State
 - **Definition:** The untracked Tokenizer state in which reading begins.
@@ -49,14 +54,14 @@ The taint vocabulary: the named kinds of untrusted input, the named categories o
 - **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `targets`
 
 ### Rule
-- **Definition:** A transition that selects a destination for a byte class and may require a complete word.
+- **Definition:** A transition that selects a destination for a byte class and may require the word of the state to be in a Word Set.
 - **Example:** `{chars: "<", next: tag}` → reading `<` selects `tag`.
 - **Source:** `TokenizerDecl.kt` `RuleDecl`
 
 ### Word Set
 - **Definition:** A named list of words that a tracked Tokenizer state recognizes after ASCII case folding.
 - **Example:** `words: {attributes: [href]}` → the Word Set `attributes` includes `href`.
-- **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `words`, `StateDecl` field `track`
+- **Source:** `TokenizerDecl.kt` `TokenizerDecl` field `words`, `StateDecl` fields `track` and `keep`, `RuleDecl` field `ifWord`
 
 ## HTML output
 

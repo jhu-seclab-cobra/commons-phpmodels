@@ -5,8 +5,9 @@ import com.fasterxml.jackson.annotation.JsonCreator
 // Design: docs/design-tokenizer.md#tokenizerlanguage
 
 /**
- * One state of a [TokenizerLanguage]: a declared state name, or for a state that tracks a word set the
- * declared name, a colon and the lowercased prefix spelled since entry.
+ * One state of a [TokenizerLanguage]: the declared state name, followed by a colon and the lowercased word it keeps,
+ * a colon and the lowercased prefix spelled since entry, and a plus sign and the state of the language it embeds, as
+ * far as the state carries them.
  *
  * @property name The state name; two states are the same state exactly when their names are equal.
  */
@@ -22,30 +23,27 @@ public value class TokenizerState internal constructor(
  *
  * Declared as ordered rules per state: the first rule whose byte class holds the byte decides, an unmatched
  * byte takes the state's `otherwise` or stays. A state may track a word set: it then spells the bytes read
- * since entry, case-insensitively, and a rule marked `ifWord` applies only when the spelling is a whole word.
+ * since entry, case-insensitively. A state may keep the word an earlier state spelled, and a rule with an `ifWord` set
+ * applies only when the spelled or kept word is in that set. A state may embed a language of its own, read beside it.
  * Two languages are equal when their declarations are equal.
  *
  * @property start The state a text begins in.
  * @property targets The states at which a tainted value lands in the attacked position; empty when a value attacks at
  *   any place of the text.
- * @property states Every state, with a tracked state expanded to one state per word prefix; an unknown text
- *   may end in any of them.
+ * @property states Every state some text reaches; an unknown text may end in any of them.
  */
 public class TokenizerLanguage
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     internal constructor(
         private val declaration: TokenizerDecl,
     ) {
-        private val automaton = TokenizerAutomaton(declaration)
+        private val automaton = TokenizerCompiler(declaration).compile()
 
-        public val start: TokenizerState = TokenizerState(declaration.start)
+        public val start: TokenizerState get() = automaton.names.first()
 
-        public val targets: Set<TokenizerState> = declaration.targets.map(::TokenizerState).toSet()
+        public val targets: Set<TokenizerState> get() = automaton.targets
 
         public val states: Set<TokenizerState> get() = automaton.states
-
-        private val contextOf: Map<String, OutputContext> =
-            declaration.contexts.flatMap { (context, names) -> names.map { it to context } }.toMap()
 
         /** The [targets] and the states that one byte takes to a target. */
         public val targetEntries: Set<TokenizerState> by lazy {
@@ -75,8 +73,11 @@ public class TokenizerLanguage
             reached(code, successors, stopAt = outside)
         }
 
-        /** The output context [state] lies in, or null when the declaration lists [state] in none. */
-        public fun context(state: TokenizerState): OutputContext? = contextOf[state.name]
+        /**
+         * The output context [state] lies in, which is that of the embedded state when [state] embeds a language; null
+         * when the declaration lists it in none.
+         */
+        public fun context(state: TokenizerState): OutputContext? = automaton.contexts[state]
 
         // [from] and the states [successors] lead to from there, without passing a state of [stopAt].
         private fun reached(
@@ -111,11 +112,7 @@ public class TokenizerLanguage
         public fun run(
             state: TokenizerState,
             text: String,
-        ): TokenizerState {
-            require(state in states) { "Not a state of this tokenizer: '${state.name}'" }
-            require(text.all { it.code < BYTE_VALUES }) { "Text holds a character above U+00FF; not a byte string" }
-            return text.fold(state) { current, char -> step(current, char.code) }
-        }
+        ): TokenizerState = automaton.run(state, text)
 
         override fun equals(other: Any?): Boolean = other is TokenizerLanguage && declaration == other.declaration
 

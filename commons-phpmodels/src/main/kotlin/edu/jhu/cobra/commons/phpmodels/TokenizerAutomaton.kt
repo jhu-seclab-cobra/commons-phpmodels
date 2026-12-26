@@ -5,38 +5,28 @@ package edu.jhu.cobra.commons.phpmodels
 // A byte is a value in 0..255; a text is read one Latin-1 character per byte.
 internal const val BYTE_VALUES = 256
 
-// ASCII letters fold to lowercase; every other byte is its own spelling.
-private const val ASCII_CASE_OFFSET = 'a'.code - 'A'.code
-
-/** One automaton position: a declared state plus, in a tracked state, the word prefix spelled since entry. */
-private data class Position(
-    val state: String,
-    val spelled: String? = null,
-    val complete: Boolean = false,
-) {
-    val name: TokenizerState = TokenizerState(if (spelled == null) state else "$state:$spelled")
-}
-
-/** The DFA a [TokenizerDecl] compiles to, with one position per prefix of a tracked state's words. */
+/**
+ * The DFA of a [TokenizerLanguage]. A state is numbered by its place in [names], and a text begins in the first.
+ *
+ * @property table Per state number, the number of the next state on each byte.
+ * @property targets The target states.
+ * @property contexts The output context of each state that lies in one.
+ */
 internal class TokenizerAutomaton(
-    private val declaration: TokenizerDecl,
+    val names: List<TokenizerState>,
+    val table: List<IntArray>,
+    val targets: Set<TokenizerState>,
+    val contexts: Map<TokenizerState, OutputContext>,
 ) {
-    // Per word set: every non-empty prefix of its lowercased words, mapped to whether it is a whole word.
-    private val prefixes: Map<String, Map<String, Boolean>> =
-        declaration.words.mapValues { (_, words) ->
-            val folded = words.map { word -> word.map(::foldCase).joinToString("") }
-            folded.flatMap { word -> (1..word.length).map(word::take) }.associateWith { it in folded }
-        }
+    private val numbers: Map<TokenizerState, Int> =
+        names.withIndex().associate { (number, name) -> name to number }
 
-    private val table: Map<TokenizerState, List<TokenizerState>>
-
-    /** Every position name, including each tracked prefix. */
-    val states: Set<TokenizerState>
+    /** Every state some text reaches. */
+    val states: Set<TokenizerState> get() = numbers.keys
 
     init {
-        val positions = declaration.states.flatMap { (name, state) -> positionsOf(name, state) }
-        states = positions.map { it.name }.toSet()
-        table = positions.associate { position -> position.name to List(BYTE_VALUES) { next(position, it).name } }
+        val repeated = names.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
+        require(repeated.isEmpty()) { "Tokenizer states share a name: $repeated" }
     }
 
     /** The state reached from [state] on [byte], a value in 0..255. */
@@ -45,44 +35,26 @@ internal class TokenizerAutomaton(
         byte: Int,
     ): TokenizerState {
         require(byte in 0..<BYTE_VALUES) { "Not a byte value: $byte" }
-        val row = requireNotNull(table[state]) { "Not a state of this tokenizer: '${state.name}'" }
-        return row[byte]
+        return names[table[numberOf(state)][byte]]
+    }
+
+    /** The state reached from [state] after the characters of [text], each below U+0100. */
+    fun run(
+        state: TokenizerState,
+        text: String,
+    ): TokenizerState {
+        val from = numberOf(state)
+        require(text.all { it.code < BYTE_VALUES }) { "Text holds a character above U+00FF; not a byte string" }
+        return names[text.fold(from) { current, char -> table[current][char.code] }]
     }
 
     /** The states one byte leads to from each state, without the byte of [excluded]. */
     fun successors(excluded: Char? = null): Map<TokenizerState, Set<TokenizerState>> =
-        table.mapValues { (_, row) ->
-            row.filterIndexedTo(HashSet()) { byte, _ -> byte != excluded?.code }
+        numbers.mapValues { (_, number) ->
+            val row = table[number].filterIndexed { byte, _ -> byte != excluded?.code }
+            row.distinct().mapTo(HashSet()) { names[it] }
         }
 
-    private fun positionsOf(
-        name: String,
-        state: StateDecl,
-    ): List<Position> {
-        val spellings = state.track?.let { prefixes.getValue(it) }.orEmpty()
-        return listOf(Position(name)) + spellings.map { (prefix, complete) -> Position(name, prefix, complete) }
-    }
-
-    private fun next(
-        from: Position,
-        byte: Int,
-    ): Position {
-        val state = declaration.states.getValue(from.state)
-        val rule = state.rules.firstOrNull { it.chars.contains(byte) && (!it.ifWord || from.complete) }
-        return enter(rule?.next ?: state.otherwise ?: from.state, from, foldCase(byte.toChar()))
-    }
-
-    // Entering a tracked state starts a new spelling with the entering byte; staying in it extends the old one.
-    private fun enter(
-        destination: String,
-        from: Position,
-        folded: Char,
-    ): Position {
-        val track = declaration.states.getValue(destination).track
-        val spelled = if (destination == from.state) from.spelled?.plus(folded) else folded.toString()
-        val complete = if (track == null || spelled == null) null else prefixes.getValue(track)[spelled]
-        return complete?.let { Position(destination, spelled, it) } ?: Position(destination)
-    }
-
-    private fun foldCase(char: Char): Char = if (char in 'A'..'Z') char + ASCII_CASE_OFFSET else char
+    private fun numberOf(state: TokenizerState): Int =
+        requireNotNull(numbers[state]) { "Not a state of this tokenizer: '${state.name}'" }
 }

@@ -297,7 +297,7 @@ vocabulary.requireSourceKind("remote")
 - **`TokenizerLanguage`** — Exposes `start: TokenizerState`, `targets: Set<TokenizerState>`, `states: Set<TokenizerState>` and three sets derived from the transitions: `targetEntries`, the targets and the states one byte before one; `scriptElementStates`, the states from which a text without `<` reaches script code; `scriptBlockStates`, those after script code that no text reaches from `start` without passing it. Equality compares declarations.
 - **`TokenizerLanguage.step(state: TokenizerState, byte: Int): TokenizerState`** — Reads one byte. A byte outside 0..255 or a state outside `states` raises `IllegalArgumentException`.
 - **`TokenizerLanguage.run(state: TokenizerState, text: String): TokenizerState`** — Reads one byte per Latin-1 character. A character above U+00FF or a state outside `states` raises `IllegalArgumentException`.
-- **`TokenizerLanguage.context(state: TokenizerState): OutputContext?`** — Returns the Output context assigned to the state name or null.
+- **`TokenizerLanguage.context(state: TokenizerState): OutputContext?`** — Returns the Output context that lists the state, or for a state that embeds a language the one that lists the embedded state, or null.
 - **`OutputContext.of(id: String): OutputContext`** — Accepts `element`, `attribute-double`, `attribute-single`, `attribute-unquoted` and `script`. Other names raise `IllegalArgumentException`.
 - **`TokenizerState`** — A state obtained from a language, with `name: String`; consumers cannot construct it.
 - **`PolicyRow(sourceKind: SourceKindId, enables: Set<VulnTypeId>)`** — One policy statement.
@@ -306,8 +306,8 @@ vocabulary.requireSourceKind("remote")
 
 ## Configuration
 
-- Declare `vulnTypes` and `sourceKinds` as lists of entries with `name` and `description`. A Vulnerability type may add `tokenizer` with required `start` and `states`, optional `targets` (none when a value attacks at any place), optional `words` and optional `contexts` mapping Output context names to untracked states. Each state belongs to at most one context.
-- A state may specify ordered `rules` with `chars`, `next` and optional `ifWord`, a fallback `otherwise` and a Word Set to `track`.
+- Declare `vulnTypes` and `sourceKinds` as lists of entries with `name` and `description`. A Vulnerability type may add `tokenizer` with required `start` and `states`, optional `targets` (none when a value attacks at any place), optional `words`, optional `contexts` mapping Output context names to untracked states and optional `embedded` mapping names to languages declared with the same keys. Each state belongs to at most one context, and some text must reach it from `start`.
+- A state may specify ordered `rules` with `chars`, `next` and optional `ifWord`, a fallback `otherwise`, a Word Set to `track`, `keep: true` to carry the word an earlier state spelled, and the embedded language it `embeds`. A rule with `ifWord: <Word Set>` applies only while the spelled or kept word is in that set.
 - Policy document: a list of `{sourceKind, enables}` rows.
 
 ## Gotchas

@@ -2,38 +2,49 @@ package edu.jhu.cobra.commons.phpmodels
 
 // Design: docs/design-tokenizer.md#tokenizerdecl-statedecl-ruledecl
 
-// A declared state, word-set and track name: lowercase words joined by hyphens. The colon is reserved
-// for the state names of a tracked word prefix ("name:href"), so no declared name can collide with one.
+// A declared state, word set, track and embedded language name: lowercase words joined by hyphens. The colon and the
+// plus sign are reserved for the names of states that carry a word ("name:href") or an embedded state ("block+code").
 private val NAME_PATTERN = Regex("[a-z][a-z0-9-]*")
 
-/** One state rule; the first whose class and word condition ([ifWord]: a whole word is spelled) hold decides. */
+/** One state rule; the first whose class holds the byte and whose set [ifWord] holds the word of the state decides. */
 internal data class RuleDecl(
     val chars: CharacterClass,
     val next: String,
-    val ifWord: Boolean = false,
+    val ifWord: String? = null,
 )
 
-/** One declared state: ordered [rules], the [otherwise] state (null stays) and the [track] word set. */
+/**
+ * One declared state: ordered [rules], the [otherwise] state (null stays), the word set it [track]s, whether it
+ * [keep]s the word an earlier state spelled, and the embedded language it [embeds].
+ */
 internal data class StateDecl(
     val rules: List<RuleDecl> = emptyList(),
     val otherwise: String? = null,
     val track: String? = null,
+    val keep: Boolean = false,
+    val embeds: String? = null,
 )
 
-/** A tokenizer language as a vocabulary entry writes it, validated at construction (model-tokenizer.md). */
+/**
+ * A tokenizer language as a vocabulary entry writes it, validated at construction (model-tokenizer.md). The languages
+ * its states embed are declared in the same form under [embedded].
+ */
 internal data class TokenizerDecl(
     val start: String,
     val targets: Set<String> = emptySet(),
     val words: Map<String, List<String>> = emptyMap(),
     val states: Map<String, StateDecl>,
     val contexts: Map<OutputContext, Set<String>> = emptyMap(),
+    val embedded: Map<String, TokenizerDecl> = emptyMap(),
 ) {
     init {
         states.keys.forEach { requireName("state", it) }
         words.keys.forEach { requireName("word set", it) }
+        embedded.keys.forEach { requireName("embedded language", it) }
         words.forEach { (set, members) -> requireWords(set, members) }
         states.forEach { (name, state) -> requireState(name, state) }
         (targets + start + contexts.values.flatten()).forEach { requireUntrackedState(it) }
+        requirePlainStates(targets + contexts.values.flatten())
         contexts.values.flatten().groupingBy { it }.eachCount().forEach { (state, count) ->
             require(count == 1) { "Tokenizer state '$state' is listed by more than one output context" }
         }
@@ -60,11 +71,15 @@ internal data class TokenizerDecl(
         name: String,
         state: StateDecl,
     ) {
-        state.track?.let { require(it in words) { "Tokenizer state '$name' tracks undeclared word set '$it'" } }
+        val sets = state.rules.mapNotNull { it.ifWord }
+        (sets + listOfNotNull(state.track)).forEach {
+            require(it in words) { "Tokenizer state '$name' names undeclared word set '$it'" }
+        }
+        state.embeds?.let { require(it in embedded) { "Tokenizer state '$name' embeds undeclared language '$it'" } }
         val destinations = state.rules.map { it.next } + listOfNotNull(state.otherwise)
         destinations.forEach { require(it in states) { "Tokenizer state '$name' moves to undeclared state '$it'" } }
-        require(state.track != null || state.rules.none { it.ifWord }) {
-            "Tokenizer state '$name' has an ifWord rule but tracks no word set"
+        require(state.track != null || state.keep || sets.isEmpty()) {
+            "Tokenizer state '$name' has an ifWord rule but neither tracks a word set nor keeps a word"
         }
     }
 
@@ -73,4 +88,10 @@ internal data class TokenizerDecl(
         require(state != null) { "Tokenizer start, target or context state '$name' is not a declared state" }
         require(state.track == null) { "Tokenizer start, target or context state '$name' is a tracked state" }
     }
+
+    // A state that embeds a language is a target or in a context as its embedded state is.
+    private fun requirePlainStates(names: Set<String>) =
+        names.forEach {
+            require(states.getValue(it).embeds == null) { "Tokenizer target or context state '$it' embeds a language" }
+        }
 }
