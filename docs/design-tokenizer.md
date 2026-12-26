@@ -63,9 +63,11 @@ Code: `TokenizerStateSet.kt`
 **Responsibility:** Read a text that can start in several states once for all of
 them, with one lookup per byte
 ([Reading From a Set of States](spec-tokenizer.md#algorithm-reading-from-a-set-of-states)).
-A `TokenizerStateSets` keeps the sets its texts reached and their successors.
-It grows with the texts and is not safe for concurrent use, so a caller takes a
-new one per unit of work instead of sharing one per language.
+A `TokenizerStateSets` numbers the sets its texts reached and keeps the numbers
+of their successors in one array for all sets, so that a byte of a known set
+costs one array read. It grows with the texts and is not safe for concurrent
+use, so a caller takes a new one per unit of work instead of sharing one per
+language.
 
 **Methods:**
 - `TokenizerStateSets.of(states: Collection<TokenizerState>): TokenizerStateSet` — the set with these members; equal members give the same object.
