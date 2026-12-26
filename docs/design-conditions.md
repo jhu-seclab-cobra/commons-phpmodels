@@ -125,3 +125,23 @@ check(pattern.matches(listOf(null, IntVal(1))) == false)
 check(pattern.matches(listOf(null, null)) == null)
 check(pattern.matchesAlternatives(emptyList(), defaults = listOf(null, IntVal(0))) == false)
 ```
+
+For a [Document Set](design-sets.md#documentsetloader) whose `index.txt` lists
+`json.yaml`, declare `xss` in `vocabulary.yaml` if the caller supplies an empty
+Vocabulary.
+
+```yaml
+vulnTypes: [{name: xss, description: Cross-site scripting}]
+sourceKinds: []
+```
+
+In `json.yaml`, the Condition requires all four low bits of the second
+argument. The first argument is unconstrained.
+
+```yaml
+- subject:
+    function: json_encode
+  when: [_, {bitsSet: 15}]
+  sanitizers:
+    - vulnTypes: [xss]
+```
