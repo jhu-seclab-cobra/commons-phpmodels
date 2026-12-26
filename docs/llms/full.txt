@@ -294,7 +294,7 @@ vocabulary.requireSourceKind("remote")
 - **`SourceKindId(raw: String)`** — Creates a lowercase Source kind identifier.
 - **`VulnTypeDecl(id: VulnTypeId, description: String, tokenizer: TokenizerLanguage? = null)`** — Declares a Vulnerability type with an optional Tokenizer language.
 - **`SourceKindDecl(id: SourceKindId, description: String)`** — Declares a Source kind.
-- **`TokenizerLanguage`** — Exposes `start: TokenizerState`, `targets: Set<TokenizerState>` and `states: Set<TokenizerState>`. Equality compares declarations.
+- **`TokenizerLanguage`** — Exposes `start: TokenizerState`, `targets: Set<TokenizerState>`, `states: Set<TokenizerState>` and three sets derived from the transitions: `targetEntries`, the targets and the states one byte before one; `scriptElementStates`, the states from which a text without `<` reaches script code; `scriptBlockStates`, those after script code that no text reaches from `start` without passing it. Equality compares declarations.
 - **`TokenizerLanguage.step(state: TokenizerState, byte: Int): TokenizerState`** — Reads one byte. A byte outside 0..255 or a state outside `states` raises `IllegalArgumentException`.
 - **`TokenizerLanguage.run(state: TokenizerState, text: String): TokenizerState`** — Reads one byte per Latin-1 character. A character above U+00FF or a state outside `states` raises `IllegalArgumentException`.
 - **`TokenizerLanguage.context(state: TokenizerState): OutputContext?`** — Returns the Output context assigned to the state name or null.

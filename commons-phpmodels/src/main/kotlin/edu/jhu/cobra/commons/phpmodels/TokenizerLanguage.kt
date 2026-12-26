@@ -47,8 +47,51 @@ public class TokenizerLanguage
         private val contextOf: Map<String, OutputContext> =
             declaration.contexts.flatMap { (context, names) -> names.map { it to context } }.toMap()
 
+        /** The [targets] and the states that one byte takes to a target. */
+        public val targetEntries: Set<TokenizerState> by lazy {
+            val successors = automaton.successors()
+            states.filterTo(HashSet()) { it in targets || successors.getValue(it).any(targets::contains) }
+        }
+
+        /**
+         * The states of a script element, from the `<` of its start tag on: the states that a text without `<` takes
+         * to a state of [OutputContext.SCRIPT], and those states.
+         */
+        public val scriptElementStates: Set<TokenizerState> by lazy {
+            val successors = automaton.successors(excluded = '<')
+            states.filterTo(HashSet()) { state ->
+                reached(listOf(state), successors).any { context(it) == OutputContext.SCRIPT }
+            }
+        }
+
+        /**
+         * The states of a script block, the part of a script element after its start tag: they follow a state of
+         * [OutputContext.SCRIPT], and every text that takes [start] to one of them passes such a state.
+         */
+        public val scriptBlockStates: Set<TokenizerState> by lazy {
+            val successors = automaton.successors()
+            val code = states.filter { context(it) == OutputContext.SCRIPT }
+            val outside = reached(listOf(start), successors, stopAt = code.toSet())
+            reached(code, successors, stopAt = outside)
+        }
+
         /** The output context [state] lies in, or null when the declaration lists [state] in none. */
         public fun context(state: TokenizerState): OutputContext? = contextOf[state.name]
+
+        // [from] and the states [successors] lead to from there, without passing a state of [stopAt].
+        private fun reached(
+            from: List<TokenizerState>,
+            successors: Map<TokenizerState, Set<TokenizerState>>,
+            stopAt: Set<TokenizerState> = emptySet(),
+        ): Set<TokenizerState> {
+            val reached = from.toHashSet()
+            val pending = ArrayDeque(from)
+            while (pending.isNotEmpty()) {
+                val next = successors.getValue(pending.removeFirst())
+                next.filterTo(pending) { it !in stopAt && reached.add(it) }
+            }
+            return reached
+        }
 
         /**
          * The state reached from [state] on the byte [byte].

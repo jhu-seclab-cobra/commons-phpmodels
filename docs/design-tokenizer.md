@@ -27,6 +27,11 @@ states, every state, and the transition function over bytes and strings.
 
 **State/Fields:** `start: TokenizerState`, `targets: Set<TokenizerState>`,
 `states: Set<TokenizerState>` (every plain state and every tracked prefix).
+Three further state sets follow from the transitions and the output contexts.
+Each is computed at its first read and kept, so its readers share it.
+- `targetEntries` — the targets and the states one byte before one.
+- `scriptElementStates` — the states from which a text without `<` reaches script code, from the `<` of the start tag on.
+- `scriptBlockStates` — the states that follow script code and that no text reaches from the start state without passing script code.
 
 **Methods:**
 - `fun step(state: TokenizerState, byte: Int): TokenizerState` — returns the next state for one byte.

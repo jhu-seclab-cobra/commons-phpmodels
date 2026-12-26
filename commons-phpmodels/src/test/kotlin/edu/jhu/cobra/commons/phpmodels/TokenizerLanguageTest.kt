@@ -22,6 +22,9 @@ import kotlin.test.assertTrue
  * - `an undeclared state is rejected even for empty text` — validates the initial state before reading
  * - `a malformed language is rejected` — unknown names, misplaced `ifWord`, tracked start or target, bad words.
  * - `a state names the output context that lists it` — `context`, an unlisted state, and a malformed context list.
+ * - `target entries are the targets and the states one byte before one` — `targetEntries`, empty without a target.
+ * - `the states of a script element start in its tag and those of its block after the tag` — `scriptElementStates` and
+ *   `scriptBlockStates`, both empty in a language without script code.
  * - `equal languages compare equal and a differing redeclaration conflicts` — merge compares the language.
  */
 internal class TokenizerLanguageTest {
@@ -207,6 +210,52 @@ internal class TokenizerLanguageTest {
         broken("element: [nowhere]", "nowhere")
         broken("element: [value]", "value")
         broken("comment: [text]", "comment")
+    }
+
+    @Test
+    fun `target entries are the targets and the states one byte before one`() {
+        assertEquals(setOf("value", "name:href", "name:src"), linkType().targetEntries.map { it.name }.toSet())
+        val language = linkType(linkLanguage.replace("targets: [value]\n", "\n"))
+        assertEquals(emptySet(), language.targetEntries)
+    }
+
+    @Test
+    fun `the states of a script element start in its tag and those of its block after the tag`() {
+        val states =
+            """
+                text:
+                  rules:
+                    - {chars: '[<]', next: tag}
+                tag:
+                  rules:
+                    - {chars: '[s]', next: script-tag}
+                    - {chars: '[>]', next: text}
+                script-tag:
+                  rules:
+                    - {chars: '[>]', next: code}
+                    - {chars: '["]', next: value}
+                value:
+                  rules:
+                    - {chars: '["]', next: script-tag}
+                code:
+                  rules:
+                    - {chars: '["]', next: string}
+                    - {chars: '[<]', next: text}
+                string:
+                  rules:
+                    - {chars: '["]', next: code}
+                    - {chars: '[<]', next: text}
+              contexts:
+                script: [code]
+                attribute-double: [value, string]
+            """.trimIndent().prependIndent("      ")
+        val yaml = "vulnTypes:\n  - name: link\n    description: Link injection\n    tokenizer:\n      start: text\n" +
+            "      states:\n$states\nsourceKinds: []\n"
+        val language = linkType(yaml)
+        val element = setOf("tag", "script-tag", "value", "code", "string")
+        assertEquals(element, language.scriptElementStates.map { it.name }.toSet())
+        assertEquals(setOf("code", "string"), language.scriptBlockStates.map { it.name }.toSet())
+        assertEquals(emptySet(), linkType().scriptElementStates + linkType().scriptBlockStates)
     }
 
     @Test

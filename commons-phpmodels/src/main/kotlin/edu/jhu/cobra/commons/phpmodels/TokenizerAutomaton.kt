@@ -49,6 +49,12 @@ internal class TokenizerAutomaton(
         return row[byte]
     }
 
+    /** The states one byte leads to from each state, without the byte of [excluded]. */
+    fun successors(excluded: Char? = null): Map<TokenizerState, Set<TokenizerState>> =
+        table.mapValues { (_, row) ->
+            row.filterIndexedTo(HashSet()) { byte, _ -> byte != excluded?.code }
+        }
+
     private fun positionsOf(
         name: String,
         state: StateDecl,
